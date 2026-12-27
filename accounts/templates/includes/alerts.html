@@ -1,0 +1,2 @@
+{# Messages from the site; saram-alerts.js shows them as SweetAlert pop-ups #}
+{% for message in messages %}<p class="saram-message" data-tag="{{ message.level_tag }}" hidden>{{ message }}</p>{% endfor %}

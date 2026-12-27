@@ -1,0 +1,204 @@
+{% extends "header.html" %}
+{% load static %}
+{% block content %}
+
+{% block title %}
+<title>Add Product</title>
+{% endblock title %}
+
+{% block style %}
+<style>
+    .text-nowrap {
+        white-space: nowrap !important;
+        padding-top: 24px;
+    }
+
+    input {
+        width: 100px;
+    }
+</style>
+{% endblock style %}
+
+<div class="container-fluid">
+    {% include "product/steps.html" %}
+    <!-- Row 1 -->
+    <div class="row ">
+        <div class="col-lg-12 product-form">
+            <form action="{% url 'add_product' %}" method='post' enctype="multipart/form-data">
+                {% csrf_token %}
+                {% for error in form.non_field_errors %}
+                <p class="saram-message" data-tag="error" hidden>{{ error }}</p>
+                {% endfor %}
+                <br><br>
+
+                <div>
+                    <label for="exampleInputPrice" class="form-label">Name</label>
+                    <input type="text" required autocomplete="off" class="form-control"
+                        onkeydown="moveToNext(event, 'exampleInputCategory')" name="name" placeholder="Product name"
+                        id="exampleInputPrice" value="{{ form.name.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.name.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <br><br>
+
+                <div>
+                    <label for="exampleInputCategory" class="form-label">Category</label>
+                    <select name="category" required id="id_category" class="form-control"
+                        onkeydown="moveToNext(event, 'exampleInputType')">
+                        <option value="" {% if not form.category.value %}selected{% endif %}>Select</option>
+                        {% for category in categories %}
+                        <option value="{{ category.id }}" {% if category.id|stringformat:"s" == form.category.value|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% for error in form.category.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <br><br>
+                <div>
+                    <label for="exampleInputType" class="form-label ">Type</label>
+                    <input type="text" required autocomplete="off" class="form-control"
+                        onkeydown="moveToNext(event, 'productBrand')" name="type" placeholder="eg : Shirt, T-shirt ..." id="exampleInputType" value="{{ form.type.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.type.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <br><br>
+                <div class="form-group">
+                    <label for="productBrand">Brand</label>
+                    <select name="brand" id="productBrand" class="form-control">
+                        <option value="" {% if not form.brand.value %}selected{% endif %}>Choose Brand</option>
+                        {% for brand in brands %}
+                            <option value="{{ brand.pk }}" {% if brand.pk|stringformat:"s" == form.brand.value|stringformat:"s" %}selected{% endif %}>
+                                {{ brand.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% for error in form.brand.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <br><br>
+                <div>
+                    <label for="productSku" class="form-label">SKU</label>
+                    <input type="text" required maxlength="64" autocomplete="off" class="form-control"
+                        name="sku" id="productSku" placeholder="Product SKU"
+                        value="{{ form.sku.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.sku.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <br><br>
+                <div>
+                    <label for="exampleInputPrice" class="form-label">Price in rupees (shown in the shop)</label>
+                    <input type="number" step="0.01" required autocomplete="off" class="form-control"
+                        onkeydown="moveToNext(event, 'exampleInputPercentage')" name="price" placeholder="Such as 1499"
+                        id="exampleInputPrice" value="{{ form.price.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.price.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <br><br>
+                <div>
+
+                    <label for="exampleInputPercentage" class="form-label">Offer percentage (%)</label>
+                    <input type="number" step="1" autocomplete="off" class="form-control"
+                        oninput="toggleExpiryDateVisibility()" onkeydown="moveToNext(event, 'exampleInputDescription')" name="percentage" placeholder="%"
+                        id="exampleInputPercentage" value="{{ form.percentage.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.percentage.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <br><br>
+                <div id="expiryDateField">
+                    <label for="exampleInputExp_date" class="form-label">Offer ends on</label>
+                    <input type="date" autocomplete="off" class="form-control"
+                        name="exp_date" placeholder="DD/MM/YY"
+                        id="exampleInputExp_date" value="{{ form.exp_date.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.exp_date.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <br><br>
+
+                <div class="mb-3">
+                    <label for="exampleInputDescription" class="form-label ">Description</label>
+                    <textarea class="form-control" autocomplete="off" id="exampleInputDescription" name="description"
+                        placeholder="Description" rows="7">{{ form.description.value|default_if_none:'' }}</textarea>
+                </div>
+                {% for error in form.description.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <hr>
+                <h5>USD market pricing</h5>
+                <div class="mb-3">
+                    <label for="priceUsd" class="form-label">USD price</label>
+                    <input type="number" step="0.01" class="form-control" name="price_usd" id="priceUsd"
+                        value="{{ form.price_usd.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.price_usd.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="mb-3">
+                    <label for="discountUsd" class="form-label">USD discount percentage</label>
+                    <input type="number" step="0.01" class="form-control" name="discount_percentage_usd" id="discountUsd"
+                        value="{{ form.discount_percentage_usd.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_percentage_usd.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="mb-3">
+                    <label for="discountStartUsd" class="form-label">USD discount start date</label>
+                    <input type="date" class="form-control" name="discount_start_date_usd" id="discountStartUsd"
+                        value="{{ form.discount_start_date_usd.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_start_date_usd.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="mb-3">
+                    <label for="discountEndUsd" class="form-label">USD discount end date</label>
+                    <input type="date" class="form-control" name="discount_end_date_usd" id="discountEndUsd"
+                        value="{{ form.discount_end_date_usd.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_end_date_usd.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <hr>
+                <h5>INR market pricing</h5>
+                <div class="mb-3">
+                    <label for="priceInr" class="form-label">INR price</label>
+                    <input type="number" step="0.01" class="form-control" name="price_inr" id="priceInr"
+                        value="{{ form.price_inr.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.price_inr.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="mb-3">
+                    <label for="discountInr" class="form-label">INR discount percentage</label>
+                    <input type="number" step="0.01" class="form-control" name="discount_percentage_inr" id="discountInr"
+                        value="{{ form.discount_percentage_inr.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_percentage_inr.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="mb-3">
+                    <label for="discountStartInr" class="form-label">INR discount start date</label>
+                    <input type="date" class="form-control" name="discount_start_date_inr" id="discountStartInr"
+                        value="{{ form.discount_start_date_inr.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_start_date_inr.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="mb-3">
+                    <label for="discountEndInr" class="form-label">INR discount end date</label>
+                    <input type="date" class="form-control" name="discount_end_date_inr" id="discountEndInr"
+                        value="{{ form.discount_end_date_inr.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_end_date_inr.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <br><br>
+                <button type="submit" class="btn btn-primary d-flex justify-content-end">Add Product</button>
+            </form>
+            <br>
+
+            
+            <br />
+        </div>
+    </div>
+</div>
+<script>
+    function moveToNext(event, nextInputId) {
+        if (event.keyCode === 13) {
+            event.preventDefault();
+            var nextInput = document.getElementById(nextInputId);
+            if (nextInput) {
+                nextInput.focus();
+            }
+        }
+    }
+
+    function toggleExpiryDateVisibility() {
+        var percentageInput = document.getElementById('exampleInputPercentage');
+        var expiryDateField = document.getElementById('expiryDateField');
+        if (percentageInput.value.trim() === '') {
+            expiryDateField.style.display = 'none';
+        } else {
+            expiryDateField.style.display = 'block';
+        }
+    }
+
+    // Initialize the visibility state on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        toggleExpiryDateVisibility();
+    });
+</script>
+
+{% endblock content %}

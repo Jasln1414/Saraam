@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load paging %}
+{% load static %}
+{% block content %}
+<div class="breadcrumb-option">
+  <div class="container">
+    <div class="breadcrumb__links">
+      <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
+      <a href="{% url 'address' %}">Address</a>
+    </div>
+  </div>
+</div>
+<section class="checkout spad">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-3">{% include "includes/account_menu.html" with active="address" %}</div>
+      <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+          <h2 class="h4 mb-2">My addresses</h2>
+          <button type="button" class="btn btn-saram" data-toggle="modal" data-target="#addressModal">Add address</button>
+        </div>
+        <div class="row">
+          {% paginate address 6 as page %}{% for user_address in page %}
+          <div class="col-md-6">
+            <div class="account-card">
+              <h2>{{ user_address.first_name }} {{ user_address.last_name }}</h2>
+              <p class="address-lines">
+                {{ user_address.house_name }}<br>
+                {{ user_address.city }}, {{ user_address.state }}<br>
+                {{ user_address.country }} - {{ user_address.postal_code }}<br>
+                {{ user_address.phone_number }}<br>
+                {{ user_address.email }}
+              </p>
+              <a href="{% url 'edit_address' user_address.id %}" class="btn btn-saram-outline">Edit</a>
+              <button type="button" class="btn btn-link text-danger" data-toggle="modal" data-target="#deleteAddressModal"
+                data-delete-url="{% url 'delete_address' user_address.id %}"
+                onclick="document.getElementById('deleteAddressForm').action = this.dataset.deleteUrl;">Delete</button>
+            </div>
+          </div>
+          {% empty %}
+          <div class="col-12"><div class="account-card text-center">You have not added an address yet.</div></div>
+          {% endfor %}
+        </div>
+{% page_links page %}
+      </div>
+    </div>
+  </div>
+</section>
+{% include "includes/address_modal.html" %}
+<div class="modal fade" id="deleteAddressModal" tabindex="-1" role="dialog" aria-labelledby="deleteAddressTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form class="modal-content" id="deleteAddressForm" method="post">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteAddressTitle">Delete this address?</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      </div>
+      <div class="modal-body">It will be removed from your address list.</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-saram-outline" data-dismiss="modal">Keep it</button>
+        <button type="submit" class="btn btn-danger">Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

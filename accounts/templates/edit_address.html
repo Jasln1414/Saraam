@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="breadcrumb-option">
+  <div class="container">
+    <div class="breadcrumb__links">
+      <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
+      <a href="{% url 'address' %}">Address</a>
+    </div>
+  </div>
+</div>
+<section class="checkout spad">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-3">{% include "includes/account_menu.html" with active="address" %}</div>
+      <div class="col-lg-9">
+        <form class="account-card saram-form" action="" method="post">
+          {% csrf_token %}
+          <h2>Edit address</h2>
+          {% include "includes/address_fields.html" %}
+          <div class="text-right">
+            <a href="{% url 'address' %}" class="btn btn-saram-outline">Cancel</a>
+            <button type="submit" class="btn btn-saram">Save changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock content %}

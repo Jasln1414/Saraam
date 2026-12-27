@@ -1,0 +1,106 @@
+{% extends "header.html" %}
+{% load static %}
+{% load humanize %}
+{% block content %}
+{% block title %}<title>Dashboard</title>{% endblock title %}
+<div class="container-fluid dash">
+  <div class="dash-top">
+    <h3>Dashboard</h3>
+    <div class="dash-tools">
+      <nav class="period" aria-label="Choose a period">
+        <a href="{% url 'dashboard' %}" class="{% if not chosen %}now{% endif %}">All time</a>
+        <a href="?month={{ months.0.value }}" class="{% if chosen == months.0.value %}now{% endif %}">This month</a>
+        <a href="?month={{ months.1.value }}" class="{% if chosen == months.1.value %}now{% endif %}">Last month</a>
+        <details class="pop">
+          <summary class="{% if chosen and chosen != months.0.value and chosen != months.1.value %}now{% endif %}"><i class="fas fa-calendar-alt"></i>{% if chosen and chosen != months.0.value and chosen != months.1.value %}{% for month in months %}{% if month.value == chosen %}{{ month.name }}{% endif %}{% endfor %}{% else %}Other month{% endif %}</summary>
+          <div class="pop-box months">
+            {% for month in months %}<a href="?month={{ month.value }}" class="{% if month.value == chosen %}now{% endif %}">{{ month.name }}</a>{% endfor %}
+          </div>
+        </details>
+      </nav>
+      <details class="pop quick-add">
+        <summary><i class="fas fa-plus"></i>Quick add</summary>
+        <div class="pop-box">
+          <a href="{% url 'add_product' %}"><i class="fas fa-shirt"></i>Product</a>
+          <a href="{% url 'product_image' %}"><i class="fas fa-image"></i>Photos and colour</a>
+          <a href="{% url 'product_size' %}"><i class="fas fa-ruler"></i>Sizes and stock</a>
+          <a href="{% url 'add_category' %}"><i class="fas fa-list-alt"></i>Category</a>
+          <a href="{% url 'add_category_offer' %}"><i class="fas fa-percent"></i>Category offer</a>
+          <a href="{% url 'add_coupon' %}"><i class="fas fa-tags"></i>Coupon</a>
+          <a href="{% url 'add_brand' %}"><i class="fas fa-tag"></i>Brand</a>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="dash-tiles">
+    <div class="card dash-tile main"><span>Sales after returns</span><strong>₹{{ kept_total|intcomma }}</strong><small>Same as the Sales Report</small></div>
+    <div class="card dash-tile"><span>Delivered sales</span><strong>₹{{ sold_total|intcomma }}</strong><small>{{ sold_count }} item{{ sold_count|pluralize }}</small></div>
+    <a class="card dash-tile" href="{% url 'returns' %}?show=accepted"><span>Returned and refunded</span><strong>₹{{ returned_total|intcomma }}</strong><small>{{ returned_pieces }} item{{ returned_pieces|pluralize }}</small></a>
+    <a class="card dash-tile" href="{% url 'order' %}"><span>Orders</span><strong>{{ order_count|intcomma }}</strong><small>All delivery stages</small></a>
+    <a class="card dash-tile" href="{% url 'customer' %}"><span>Customers</span><strong>{{ customer_count|intcomma }}</strong><small>All time</small></a>
+    <a class="card dash-tile" href="{% url 'product' %}"><span>Low stock</span><strong>{{ low_stock|intcomma }}</strong><small>Sizes with 3 or fewer left</small></a>
+  </div>
+
+  <div class="dash-row wide-first">
+    <div class="card dash-box">
+      <h5>Sales and returns, {% if chosen %}day by day{% else %}last 12 months{% endif %}</h5>
+      <p class="dash-note">In rupees, by order date. Delivery charges are not included.</p>
+      <div class="dash-chart"><canvas id="salesChart" role="img" aria-label="Delivered sales and returns. The same numbers are in the table below."></canvas></div>
+      <details><summary>Show as a table</summary>
+        <div class="dash-table"><table><thead><tr><th>{% if chosen %}Day{% else %}Month{% endif %}</th><th>Delivered sales</th><th>Returned</th></tr></thead>
+          <tbody>{% for point in chart %}<tr><td>{{ point.label }}</td><td>₹{{ point.sold|intcomma }}</td><td>₹{{ point.returned|intcomma }}</td></tr>{% endfor %}</tbody></table></div>
+      </details>
+    </div>
+    <div class="card dash-box">
+      <h5>Order items by stage</h5>
+      {% for step in steps %}<div class="dash-bar"><span>{{ step.name }}</span><i><b style="width: {{ step.width }}%"></b></i><strong>{{ step.count }}</strong></div>{% endfor %}
+      <h5 class="mt-4">Returns</h5>
+      {% for step in return_steps %}<a class="dash-line" href="{% url 'returns' %}?show={{ step.show }}"><span>{{ step.name }}</span><strong>{{ step.count }}</strong></a>{% endfor %}
+    </div>
+  </div>
+
+  <div class="dash-row wide-first">
+    <div class="card dash-box">
+      <h5>Best-selling products</h5>
+      <div class="dash-products">
+        {% for top in top_products %}<div><img src="{{ top.item.image1.url }}" alt=""><span>{{ top.item.product.name }}</span><small>{{ top.item.color }}</small><strong>{{ top.count }} sold</strong></div>
+        {% empty %}<p class="dash-note">Nothing delivered in this period yet.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="card dash-box">
+      <h5>Best categories</h5>
+      {% for top in top_categories %}<div class="dash-bar"><span>{{ top.item }}</span><i><b style="width: {{ top.width }}%"></b></i><strong>{{ top.count }}</strong></div>{% empty %}<p class="dash-note">No sales yet.</p>{% endfor %}
+      <h5 class="mt-4">Best brands</h5>
+      {% for top in top_brands %}<div class="dash-bar"><span>{{ top.item }}</span><i><b style="width: {{ top.width }}%"></b></i><strong>{{ top.count }}</strong></div>{% empty %}<p class="dash-note">No sales yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{{ chart|json_script:"salesData" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  (function () {
+    if (!window.Chart) return;
+    var points = JSON.parse(document.getElementById('salesData').textContent);
+    var rupees = function (value) { return '₹' + Number(value).toLocaleString('en-IN'); };
+    var bar = function (label, key, color) {
+      return {label: label, data: points.map(function (p) { return p[key]; }), backgroundColor: color, maxBarThickness: 24, borderRadius: 4, categoryPercentage: .6, barPercentage: .9};
+    };
+    Chart.defaults.font.family = 'Montserrat, sans-serif';
+    Chart.defaults.color = '#5a3c58';
+    new Chart(document.getElementById('salesChart'), {
+      type: 'bar',
+      data: {labels: points.map(function (p) { return p.label; }), datasets: [bar('Delivered sales', 'sold', '#2a78d6'), bar('Returned', 'returned', '#c24d78')]},
+      options: {
+        maintainAspectRatio: false,
+        interaction: {mode: 'index', intersect: false},
+        plugins: {
+          legend: {position: 'top', align: 'start', labels: {boxWidth: 12, boxHeight: 12}},
+          tooltip: {callbacks: {label: function (item) { return item.dataset.label + ': ' + rupees(item.raw); }}}
+        },
+        scales: {x: {grid: {display: false}}, y: {beginAtZero: true, suggestedMax: 1000, border: {display: false}, grid: {color: '#eee6ec'}, ticks: {maxTicksLimit: 6, callback: rupees}}}
+      }
+    });
+  })();
+</script>
+{% endblock content %}

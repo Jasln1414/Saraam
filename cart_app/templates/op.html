@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<section class="spad"><div class="container"><div class="account-card result-card is-good">
+  <div class="result-icon"><i class="fa fa-check"></i></div>
+  <h1>Thank you!</h1>
+  <p>Your order has been placed. You can follow it from your orders page.</p>
+  <a class="btn btn-saram" href="{% url 'view_all_order' %}">View my orders</a>
+  <a class="btn btn-saram-outline" href="{% url 'shop_page' %}">Continue shopping</a>
+</div></div></section>
+{% endblock content %}

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load static paging %}
+{% block content %}
+<div class="breadcrumb-option"><div class="container"><div class="breadcrumb__links">
+  <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
+  <a href="#">My Returns</a>
+</div></div></div>
+<section class="spad saram-orders"><div class="container"><div class="row">
+  <div class="col-lg-3">{% include "includes/account_menu.html" with active="returns" %}</div>
+  <div class="col-lg-9">
+    <h1 class="page-title">My returns</h1>
+    {% paginate items 5 as page %}
+    {% for item in page %}
+    <article class="order-card">
+      <header>
+        <div><small>Order ID</small><strong>{{ item.order.tracking_id }}</strong></div>
+        <div><small>Ordered on</small><strong>{{ item.created_at|date:"d M Y" }}</strong></div>
+        <div class="order-state"><span class="status-badge {% if item.return_state == 'waiting' %}is-wait{% elif item.return_state == 'rejected' %}is-bad{% else %}is-good{% endif %}">{% if item.return_state == 'waiting' %}Return requested{% elif item.return_state == 'approved' %}Approved, send item back{% elif item.return_state == 'rejected' %}Not accepted{% elif item.refund %}Refunded{% else %}Returned{% endif %}</span></div>
+      </header>
+      <div class="order-line">
+        {% if item.product %}<img src="{{ item.product.image1.url }}" alt="">{% endif %}
+        <div class="order-line-text"><strong>{{ item.product.product.name }}</strong>
+          <span>{{ item.product.color }} · Size {{ item.size }} · Qty {{ item.qty }}</span><span>₹{{ item.each_price }} each</span></div>
+        <a class="btn btn-saram-outline" href="{% url 'view_status' item.pk %}">View</a>
+      </div>
+      <div class="inside-card">{% include "includes/return_details.html" %}</div>
+    </article>
+    {% empty %}
+    <div class="account-card empty-state text-center"><h2>No returns yet</h2><p>You can return a delivered item within 7 days from its Track page.</p>
+      <a class="btn btn-saram" href="{% url 'view_all_order' %}">My orders</a></div>
+    {% endfor %}
+    {% page_links page %}
+  </div>
+</div></div></section>
+{% endblock content %}

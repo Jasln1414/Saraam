@@ -1,0 +1,18 @@
+{# The next step of an open return. Needs: i, reject_reasons #}
+{% if i.return_state == 'waiting' %}
+<form action="{% url 'approve_return' i.id %}" method="post" data-confirm="Approve this return? The customer will be asked to send the item back. No money is paid yet.">{% csrf_token %}<button type="submit" class="btn btn-primary">Approve return</button></form>
+{% else %}
+<form class="receive-form" action="{% url 'return_order' i.id %}" method="post" data-confirm="Is the item back and checked? The refund goes to the customer's wallet now.">{% csrf_token %}
+  <label for="condition-{{ i.id }}">Item received. Condition:</label>
+  <select id="condition-{{ i.id }}" name="condition" class="form-select" required><option value="">Select condition</option>{% for key, label in i.CONDITION_CHOICES %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+  <button type="submit" class="btn btn-primary">Received, pay refund</button>
+</form>
+{% endif %}
+<details class="reject-box"><summary>Don't accept</summary>
+  <form action="{% url 'reject_return' i.id %}" method="post" data-confirm="Refuse this return? The customer will see your reason.">{% csrf_token %}
+    <label for="reject-{{ i.id }}">Why is it not accepted?</label>
+    <select id="reject-{{ i.id }}" name="reason" class="form-select" required><option value="">Select a reason</option>{% for reason in reject_reasons %}<option>{{ reason }}</option>{% endfor %}</select>
+    <textarea name="details" class="form-control" rows="2" maxlength="500" aria-label="More details" placeholder="More details (needed for Other)"></textarea>
+    <button type="submit" class="btn btn-outline-primary">Send answer</button>
+  </form>
+</details>

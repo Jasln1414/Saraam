@@ -1,0 +1,23 @@
+{% if page %}
+<style>
+  .page-links { text-align: center; margin: 26px 0; }
+  .page-links .page-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .page-links a, .page-links span { min-width: 42px; padding: 9px 12px; border: 1px solid #e1dbe0; border-radius: 6px; background: #fff; color: #5c0948; font-size: 14px; font-weight: 600; line-height: 1.5; text-decoration: none; }
+  .page-links a:hover { border-color: #a40947; color: #a40947; }
+  .page-links .current { background: #5c0948; border-color: #5c0948; color: #fff; }
+  .page-links .gap { border-color: transparent; background: none; }
+  .page-links p { margin: 10px 0 0; color: #777; font-size: 13px; }
+</style>
+<nav class="page-links" aria-label="Pages">
+  <div class="page-list">
+    {% if page.has_previous %}<a href="?{{ query }}page={{ page.previous_page_number }}{{ anchor }}" aria-label="Previous page">&laquo;</a>{% endif %}
+    {% for number in numbers %}
+    {% if number == page.number %}<span class="current" aria-current="page">{{ number }}</span>
+    {% elif number == ellipsis %}<span class="gap">{{ number }}</span>
+    {% else %}<a href="?{{ query }}page={{ number }}{{ anchor }}">{{ number }}</a>{% endif %}
+    {% endfor %}
+    {% if page.has_next %}<a href="?{{ query }}page={{ page.next_page_number }}{{ anchor }}" aria-label="Next page">&raquo;</a>{% endif %}
+  </div>
+  <p>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</p>
+</nav>
+{% endif %}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="breadcrumb-option"><div class="container"><div class="breadcrumb__links">
+  <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
+  <a href="{% url 'view_all_order' %}">My Orders</a>
+  <a href="#">{{ order.tracking_id }}</a>
+</div></div></div>
+<section class="spad saram-orders"><div class="container"><div class="row">
+  <div class="col-lg-3">{% include "includes/account_menu.html" with active="orders" %}</div>
+  <div class="col-lg-9">
+    <h1 class="page-title">Order details</h1>
+    <article class="order-card">
+      <header>
+        <div><small>Order ID</small><strong>{{ order.tracking_id }}</strong></div>
+        <div><small>Placed on</small><strong>{{ order.created_at|date:"d M Y" }}</strong></div>
+        <div><small>Payment</small><strong>{{ order.payment_method }}</strong></div>
+        <div class="order-state"><span class="status-badge {% if order.status == 'Delivered' %}is-good{% elif order.status == 'Cancelled' or order.status == 'Payment Failed' %}is-bad{% elif order.status == 'Pending' or order.status == 'Returned' or order.status == 'Refunded' %}is-wait{% endif %}">{% if order.status == 'On Progress' %}In progress{% else %}{{ order.status }}{% endif %}</span></div>
+      </header>
+      {% for item in items %}
+      <div class="order-line">
+        {% if item.product %}<img src="{{ item.product.image1.url }}" alt="">{% endif %}
+        <div class="order-line-text">
+          <strong>{{ item.product.product.name }}</strong>
+          <span>{{ item.product.color }} · Size {{ item.size }} · Qty {{ item.qty }}</span>
+          <span class="order-desc">{{ item.product.product.description|truncatechars:140 }}</span>
+          <span>₹{{ item.each_price }} each{% if item.status != order.status %} · {{ item.status }}{% endif %}</span>
+        </div>
+        <a class="btn btn-saram-outline" href="{% url 'view_status' item.pk %}">Track</a>
+      </div>
+      {% if item.return_state %}<div class="inside-card">{% include "includes/return_details.html" %}</div>{% endif %}
+      {% endfor %}
+      <dl class="order-sum">
+        <dt>Subtotal</dt><dd>₹{{ order.subtotal }}</dd>
+        {% if order.coupon_applied %}<dt>Coupon {{ order.coupon_name }}</dt><dd>−₹{{ order.discounted_price }}</dd>{% endif %}
+        <dt>Shipping</dt><dd>₹{{ order.shipping_charge }}</dd>
+        <dt class="grand">Total</dt><dd class="grand">₹{{ order.total }}</dd>
+      </dl>
+    </article>
+    {% include "includes/delivery_address.html" %}
+    <a class="btn btn-saram-outline" href="{% url 'view_all_order' %}">Back to my orders</a>
+  </div>
+</div></div></section>
+{% endblock content %}

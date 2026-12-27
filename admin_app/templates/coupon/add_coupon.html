@@ -1,0 +1,24 @@
+{% extends "header.html" %}
+{% load static crispy_forms_filters %}
+{% block content %}
+{% block title %}
+<title>{% if coupon %}Edit{% else %}Add{% endif %} coupon</title>
+{% endblock title %}
+
+<div class="container-fluid">
+  <div class="card offer-form">
+    <h3>{% if coupon %}Edit coupon{% else %}Add coupon{% endif %}</h3>
+    <p class="dash-note">Customers choose the coupon at checkout when their order total is between the lowest and highest amount.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="form-pair">{{ form.coupon_code|as_crispy_field }}{{ form.name|as_crispy_field }}</div>
+      <div class="form-pair">{{ form.discount_percentage|as_crispy_field }}{{ form.usage_limit|as_crispy_field }}</div>
+      <div class="form-pair">{{ form.minimum_amount|as_crispy_field }}{{ form.maximum_amount|as_crispy_field }}</div>
+      {{ form.end_date|as_crispy_field }}
+      <button type="submit" class="btn btn-primary">{% if coupon %}Save changes{% else %}Add coupon{% endif %}</button>
+      <a href="{% url 'admin_coupon' %}" class="btn btn-outline-primary">Go back</a>
+    </form>
+  </div>
+</div>
+{% endblock content %}

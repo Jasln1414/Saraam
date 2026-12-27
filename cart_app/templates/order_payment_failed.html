@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<section class="spad"><div class="container"><div class="account-card result-card is-bad">
+  <div class="result-icon"><i class="fa fa-times"></i></div>
+  <h1>Payment failed</h1>
+  <p>Your payment did not go through. Check your orders page for the current status.</p>
+  <a class="btn btn-saram" href="{% url 'view_all_order' %}">View my orders</a>
+  <a class="btn btn-saram-outline" href="{% url 'shop_page' %}">Continue shopping</a>
+</div></div></section>
+{% endblock content %}

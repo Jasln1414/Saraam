@@ -1,0 +1,68 @@
+{% extends "header.html" %}
+{% block title %}<title>View Order</title>{% endblock title %}
+{% block content %}
+<div class="container-fluid">
+  <h3 class="glass-title">Order {{ order.tracking_id }}</h3>
+  <div class="glass-grid">
+    <section class="glass-card"><h4>Order details</h4>
+      <dl class="glass-list">
+        <dt>Customer</dt><dd>{{ order.customer.user.username }}</dd>
+        <dt>Placed on</dt><dd>{{ order.created_at|date:"d M Y, g:i a" }}</dd>
+        <dt>Status</dt><dd><span class="tag {% if order.status == 'Delivered' %}good{% elif order.status == 'Cancelled' or order.status == 'Payment Failed' %}bad{% else %}wait{% endif %}">{% if order.status == 'On Progress' %}In progress{% else %}{{ order.status }}{% endif %}</span></dd>
+      </dl></section>
+    <section class="glass-card"><h4>Delivery address</h4>
+      <p>{{ address.first_name }} {{ address.last_name }}<br>{{ address.house_name }}<br>{{ address.city }}, {{ address.state }} {{ address.postal_code }}<br>{{ address.country }}<br>Phone: {{ address.phone_number }}</p></section>
+    <section class="glass-card"><h4>Payment</h4>
+      <dl class="glass-list">
+        <dt>Method</dt><dd>{{ order.payment_method }}</dd>
+        <dt>Subtotal</dt><dd>₹{{ order.subtotal }}</dd>
+        {% if order.coupon_applied %}<dt>Coupon {{ order.coupon_name }}</dt><dd>−₹{{ order.discounted_price }}</dd>{% endif %}
+        <dt>Shipping</dt><dd>₹{{ order.shipping_charge }}</dd>
+        <dt>Total</dt><dd><strong>₹{{ order.total }}</strong></dd>
+      </dl></section>
+  </div>
+  <h3 class="glass-title">Ordered items</h3>
+  <div class="glass-grid">
+    {% for i in item %}
+    <article class="glass-card">
+      <div class="glass-item">
+        {% if i.product %}<img src="{{ i.product.image1.url }}" alt="">{% endif %}
+        <div><strong>{{ i.product.product.name }}</strong><span>{{ i.product.color }} · Size {{ i.size }} · Qty {{ i.qty }}</span><span>₹{{ i.each_price }} each</span></div>
+      </div>
+      {% if i.product.product.description %}<p class="glass-desc">{{ i.product.product.description|truncatechars:220 }}</p>{% endif %}
+      {% if i.return_state or i.refund %}<h4>{% if i.return_state %}Return details{% else %}Refund details{% endif %}</h4>{% include "order/return_info.html" %}{% endif %}
+      <div class="glass-actions">
+        {% if i.request_return and i.status == 'Delivered' %}{% include "order/return_answer.html" %}
+        {% elif i.status == 'Delivered' %}<span class="tag good">Delivered</span>
+        {% elif i.status == 'Returned' or i.status == 'Refunded' %}<span class="tag wait">{{ i.status }}</span>
+        {% elif i.status == 'Cancelled' %}<span class="tag bad">Cancelled</span>
+        {% elif i.request_cancel and not i.cancel %}
+        <form action="{% url 'cancel_order' i.pk %}" method="post" data-confirm="Accept the cancellation of this item?">{% csrf_token %}<button type="submit" class="btn btn-primary">Accept Cancel Request</button></form>
+        {% else %}
+        <label for="status-dropdown-{{ i.id }}">Delivery status</label>
+        <select id="status-dropdown-{{ i.id }}" class="form-select" data-item="{{ i.id }}" onchange="updateOrderStatus(this)">
+          {% for key, value in status_choices.items %}<option value="{{ key }}" {% if i.status == key %}selected{% endif %}>{{ value }}</option>{% endfor %}
+        </select><small role="status"></small>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <a class="btn btn-outline-primary" href="{% url 'order' %}">Back to orders</a>
+</div>
+<script>
+function updateOrderStatus(box) {
+  var note = box.nextElementSibling;
+  note.textContent = 'Saving...';
+  fetch("{% url 'update_status' %}", {
+    method: 'POST',
+    headers: {'X-CSRFToken': '{{ csrf_token }}', 'X-Requested-With': 'XMLHttpRequest'},
+    body: new URLSearchParams({order_item_id: box.dataset.item, new_status: box.value})
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    note.textContent = '';
+    if (d.status === 'success') swal({title: 'Saved', text: 'Delivery status: ' + box.value, icon: 'success', timer: 1800, buttons: false});
+    else swal('Not saved', d.message || 'Please try again.', 'error');
+  }).catch(function () { note.textContent = ''; swal('Not saved', 'Please try again.', 'error'); });
+}
+</script>
+{% endblock content %}

@@ -1,0 +1,47 @@
+ # Bytecode files and compiled Python files
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+
+# Database files
+db.sqlite3
+
+# Media and static files
+media/
+staticfiles/
+
+# Environment files
+.env
+.env.*
+!.env.example
+# Environment files
+.env
+.env.*
+!.env.example
+.env.*
+!.env.example
+
+# IDE and editor specific files
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# Package and distribution files
+*.egg
+*.egg-info/
+dist/
+build/
+# .gitignore
+eval.sh
+eval.sh.pub
+
+# Virtual environments, shortcuts and local backups
+env/
+venv/
+*.lnk
+*.bak
+*.backup
+*.dump
+password_reset_backup_*/

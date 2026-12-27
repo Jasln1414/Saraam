@@ -1,0 +1,30 @@
+{% extends "header.html" %}
+{% load paging %}
+{% block title %}<title>Returns</title>{% endblock title %}
+{% block content %}
+<div class="container-fluid">
+  <h3 class="glass-title">Returns</h3>
+  <nav class="glass-tabs" aria-label="Kind of return">{% for key, label, count in tabs %}<a href="{% url 'returns' %}{% if key %}?show={{ key }}{% endif %}" {% if key == show %}class="active"{% endif %}>{{ label }}{% if count is not None %} ({{ count }}){% endif %}</a>{% endfor %}</nav>
+  {% paginate items 10 as page %}
+  <div class="glass-grid">
+    {% for i in page %}{% with a=i.order.shipping_address_set.all.0 %}
+    <article class="glass-card">
+      <div class="glass-item">
+        {% if i.product %}<img src="{{ i.product.image1.url }}" alt="">{% endif %}
+        <div><strong>{{ i.product.product.name }}</strong><span>{{ i.product.color }} · Size {{ i.size }} · Qty {{ i.qty }}</span><span>₹{{ i.each_price }} each</span></div>
+      </div>
+      {% include "order/return_info.html" %}
+      <dl class="glass-list">
+        <dt>Order</dt><dd>{{ i.order.tracking_id }}, {{ i.order.created_at|date:"d M Y" }}</dd>
+        <dt>Customer</dt><dd>{{ i.order.customer.user.username }}</dd>
+        {% if a %}<dt>Address</dt><dd>{{ a.first_name }} {{ a.last_name }}, {{ a.house_name }}, {{ a.city }}, {{ a.state }} {{ a.postal_code }}, {{ a.country }}</dd><dt>Phone</dt><dd>{{ a.phone_number }}</dd>{% endif %}
+        <dt>Payment</dt><dd>{{ i.order.payment_method }}</dd>
+      </dl>
+      <div class="glass-actions"><a class="btn btn-outline-primary" href="{% url 'admin_order' i.order_id %}">View order</a>
+        {% if i.request_return and i.status == 'Delivered' %}{% include "order/return_answer.html" %}{% endif %}</div>
+    </article>
+    {% endwith %}{% empty %}<div class="glass-card">No returns here.</div>{% endfor %}
+  </div>
+  {% page_links page %}
+</div>
+{% endblock content %}

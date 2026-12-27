@@ -1,0 +1,11 @@
+/* SweetAlert in SARAAM colours */
+.swal-modal { border: 2px solid #dcb8e6; border-radius: 18px; box-shadow: 0 18px 50px rgba(91, 10, 70, .25); }
+.swal-overlay { background: rgba(61, 31, 58, .45); }
+.swal-title { color: #5b0a46; font-family: "Montserrat", sans-serif; font-size: 23px; font-weight: 700; }
+.swal-text { color: #444; font-family: "Montserrat", sans-serif; text-align: center; overflow-wrap: anywhere; }
+.swal-footer { text-align: center; }
+.swal-button { background: #5b0a46; border: 2px solid #9327b0; border-radius: 9px; font-family: "Montserrat", sans-serif; }
+.swal-button:not([disabled]):hover { background: #9327b0; }
+.swal-button--cancel { background: #fff; color: #9327b0; }
+.swal-button--cancel:not([disabled]):hover { background: #f8ecfb; }
+.swal-modal { border-top: 7px solid #b83c68; }

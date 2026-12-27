@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load paging %}
+{% load static %}
+{% block content %}
+<div class="breadcrumb-option"><div class="container"><div class="breadcrumb__links">
+  <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
+  <a href="{% url 'wallet_view' %}">Wallet</a>
+</div></div></div>
+<section class="spad"><div class="container"><div class="row">
+  <div class="col-lg-3">{% include "includes/account_menu.html" with active="wallet" %}</div>
+  <div class="col-lg-9">
+    <h1 class="page-title">My wallet</h1>
+    <div class="account-card wallet-balance"><span>Balance</span><strong>₹{{ wallet.balance }}</strong></div>
+    <div class="account-card">
+      <h2>Recent transactions</h2>
+      {% paginate wallet_transactions 10 as page %}{% for transaction in page %}
+      <div class="wallet-line">
+        <div><strong>{{ transaction.transaction_id }}</strong><span>{{ transaction.transaction_time }}</span></div>
+        {% if transaction.money_deposit %}<b class="text-success">+ ₹{{ transaction.money_deposit }}</b>
+        {% elif transaction.money_withdrawn %}<b class="text-danger">− ₹{{ transaction.money_withdrawn }}</b>{% endif %}
+      </div>
+      {% empty %}
+      <p class="mb-0">No transactions yet.</p>
+      {% endfor %}
+{% page_links page %}
+    </div>
+  </div>
+</div></div></section>
+{% endblock content %}

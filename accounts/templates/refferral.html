@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="breadcrumb-option"><div class="container"><div class="breadcrumb__links">
+  <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
+  <a href="{% url 'referral' %}">Referral</a>
+</div></div></div>
+<section class="spad"><div class="container"><div class="row">
+  <div class="col-lg-3">{% include "includes/account_menu.html" with active="referral" %}</div>
+  <div class="col-lg-9">
+    <h1 class="page-title">Invite friends</h1>
+    <div class="account-card saram-form">
+      <h2>Your referral code</h2>
+      <label for="refCode">Code</label>
+      <div class="copy-row"><input id="refCode" class="form-control" value="{{ customer.referral_code }}" readonly><button type="button" class="btn btn-saram" data-copy="refCode">Copy</button></div>
+      <label for="refLink">Link to share</label>
+      <div class="copy-row"><input id="refLink" class="form-control" value="{{ referral_link }}" readonly><button type="button" class="btn btn-saram" data-copy="refLink">Copy</button></div>
+    </div>
+    <div class="row">
+      <div class="col-6"><div class="account-card wallet-balance"><span>Friends invited</span><strong>{{ customer.referral_count }}</strong></div></div>
+      <div class="col-6"><div class="account-card wallet-balance"><span>Earned</span><strong>₹{{ amount }}</strong></div></div>
+    </div>
+    <div class="account-card">
+      <h2>How it works</h2>
+      <p class="mb-0">Our referral program is designed to reward our loyal customers. For every new user you
+        refer who makes a purchase, you earn a ₹100 credit. Additionally, the person using your
+        unique referral code will also receive a ₹50 reward for referring someone. There's no
+        limit to how many people you can refer, so start sharing your unique referral code today!</p>
+    </div>
+  </div>
+</div></div></section>
+{% endblock content %}

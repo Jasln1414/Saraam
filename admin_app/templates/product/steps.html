@@ -1,0 +1,9 @@
+{# The same buttons on every product page, in the order a new product is made #}
+{% with here=request.resolver_match.url_name %}
+<nav class="product-steps" aria-label="Product pages">
+  <a class="{% if here == 'product' or here == 'product_search' %}now{% endif %}" href="{% url 'product' %}"><i class="fas fa-list"></i> All products</a>
+  <a class="{% if here == 'add_product' %}now{% endif %}" href="{% url 'add_product' %}"><b>1</b> Add product</a>
+  <a class="{% if here == 'product_image' %}now{% endif %}" href="{% url 'product_image' %}"><b>2</b> Photos and colour</a>
+  <a class="{% if here == 'product_size' %}now{% endif %}" href="{% url 'product_size' %}"><b>3</b> Sizes and stock</a>
+</nav>
+{% endwith %}

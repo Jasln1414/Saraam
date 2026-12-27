@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<section class="saram-auth">
+  <div class="auth-card">
+    <h1>Enter your code</h1>
+    <p class="auth-intro">If this email has an account, we have sent it a 6-digit code.</p>
+    <p class="text-center"><strong>{{ email }}</strong><br>Code expires in <span id="timer"></span></p>
+    <form class="saram-form" action="{% url 'verify_otp' %}" method="post">
+      {% csrf_token %}
+      <div class="otp-boxes">
+        {% for number in "123456" %}
+        <input type="text" inputmode="numeric" pattern="[0-9]" autocomplete="off" class="form-control otp-input" name="otp{{ number }}" maxlength="1" aria-label="Digit {{ number }}" required {% if forloop.first %}autofocus{% endif %}>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn btn-saram btn-block">Verify code</button>
+    </form>
+    <form action="{% url 'verify_email' %}" method="post" class="mt-3">
+      {% csrf_token %}
+      <input type="hidden" name="email" value="{{ email }}">
+      <input type="hidden" name="action" value="resend">
+      <button type="submit" class="btn btn-saram-outline btn-block">Send a new code</button>
+    </form>
+  </div>
+</section>
+    <script>
+        let remainingTime = {{ seconds_left }}; // Seconds until the code expires
+        // Function to format time (convert seconds to MM:SS format)
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+        }
+        const timerElement = document.getElementById('timer');
+        timerElement.textContent = formatTime(remainingTime);
+        const timerInterval = setInterval(() => {
+            remainingTime = Math.max(0, remainingTime - 1);
+            timerElement.textContent = formatTime(remainingTime);
+            if (remainingTime === 0) clearInterval(timerInterval);
+        }, 1000);
+
+
+        // Get all OTP input fields
+        const otpInputs = document.querySelectorAll('.otp-input')
+
+        // Add event listeners to each OTP input field
+        otpInputs.forEach((input, index) => {
+            input.addEventListener('input', (event) => {
+                // Move to the next input field when typing
+                if (event.target.value.length === 1 && index < otpInputs.length - 1) {
+                    otpInputs[index + 1].focus()
+                }
+            })
+
+            // Move to the previous input field when pressing backspace
+            input.addEventListener('keydown', (event) => {
+                if (event.key === 'Backspace' && index > 0 && event.target.value.length === 0) {
+                    otpInputs[index - 1].focus()
+                }
+            })
+        })
+    </script>
+{% endblock content %}

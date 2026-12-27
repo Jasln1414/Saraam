@@ -1,0 +1,9 @@
+{# Needs: i (order item) #}
+{% with refund=i.refund state=i.return_state %}<dl class="glass-list">
+  {% if state %}<dt>Return reason</dt><dd>{{ i.return_reason|default:"Not given" }}</dd>
+  <dt>Return</dt><dd>{% if state == 'waiting' %}<span class="tag wait">Waiting for you</span>{% elif state == 'approved' %}<span class="tag">Waiting for item</span>{% elif state == 'rejected' %}<span class="tag bad">Not accepted</span>{% else %}<span class="tag good">Received</span>{% endif %}</dd>
+  {% if i.return_approved_at %}<dt>Approved on</dt><dd>{{ i.return_approved_at|date:"d M Y" }}</dd>{% endif %}
+  {% if i.return_received_at %}<dt>Received on</dt><dd>{{ i.return_received_at|date:"d M Y" }}</dd><dt>Condition</dt><dd>{{ i.get_return_condition_display }}</dd>{% endif %}
+  {% if state == 'rejected' %}<dt>Your answer</dt><dd>{{ i.return_reject_reason }}</dd>{% endif %}{% endif %}
+  {% if refund %}<dt>Refunded</dt><dd>₹{{ refund.money_deposit }} to wallet</dd><dt>Refund date</dt><dd>{{ refund.transaction_time|date:"d M Y, g:i a" }}</dd><dt>Refund ID</dt><dd>{{ refund.transaction_id }}</dd>{% endif %}
+</dl>{% endwith %}

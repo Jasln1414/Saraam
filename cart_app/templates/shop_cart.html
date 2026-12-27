@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="breadcrumb-option"><div class="container"><div class="breadcrumb__links">
+  <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a><span>Shopping cart</span>
+</div></div></div>
+
+<section class="cart-page container">
+  <h1 class="page-title">Shopping cart{% if cart_items %} <small>({{ cart_items|length }} product{{ cart_items|length|pluralize }})</small>{% endif %}</h1>
+  {% if cart_items %}
+  <div class="cart-grid">
+    <div>
+      {% for row in cart_item_offers %}
+      <article class="cart-item" data-item="{{ row.item.id }}">
+        <a href="{% url 'product_detail' row.item.product.id %}"><img src="{{ row.item.product.image1.url }}" alt="{{ row.item.product.product.name }}"></a>
+        <div class="cart-info">
+          <h2><a href="{% url 'product_detail' row.item.product.id %}">{{ row.item.product.product.name }}</a></h2>
+          <p>{{ row.item.product.color }} &middot; Size {{ row.item.product_size }}</p>
+          <p><strong>₹{{ row.offer_price|floatformat:2 }}</strong>{% if row.offer_percentage %} <del>₹{{ row.item.product.product.price|floatformat:2 }}</del> <span class="card-off">{{ row.offer_percentage }}% off</span>{% endif %}</p>
+          {% if not row.item.product.is_listed %}<span class="status-badge is-bad">Out of stock</span>{% endif %}
+        </div>
+        <div class="pd-qty"><button type="button" data-cart-step="-1" aria-label="Less">−</button><input type="text" value="{{ row.item.quantity }}" readonly aria-label="Quantity"><button type="button" data-cart-step="1" aria-label="More">+</button></div>
+        <strong class="cart-line" data-line>₹{{ row.total_price|floatformat:2 }}</strong>
+        <form action="{% url 'delete_cart_items' row.item.id %}" method="post" data-confirm="Remove {{ row.item.product.product.name }} from your cart?" data-title="Remove this product?" data-yes="Remove">
+          {% csrf_token %}<button type="submit" class="cart-remove" aria-label="Remove {{ row.item.product.product.name }}">&times;</button>
+        </form>
+      </article>
+      {% endfor %}
+      <a class="btn btn-saram-outline" href="{% url 'shop_page' %}">Keep shopping</a>
+    </div>
+    <aside class="checkout-box cart-total" data-cart-total data-url="{% url 'update_total_price' %}" data-token="{{ csrf_token }}">
+      <h2>Cart total</h2>
+      <p class="cart-ship" data-ship-note>{% if shipping_fee == 'Free' %}You have free delivery{% else %}Buy 5 or more pieces for free delivery{% endif %}</p>
+      <div class="cart-meter"><b data-meter style="width: {% if pieces >= 5 %}100{% else %}{% widthratio pieces 5 100 %}{% endif %}%"></b></div>
+      <dl>
+        <dt>Subtotal</dt><dd data-subtotal>₹{{ sub_total|floatformat:2 }}</dd>
+        <dt>Delivery</dt><dd data-shipping>{% if shipping_fee == 'Free' %}Free{% else %}₹{{ shipping_fee|floatformat:2 }}{% endif %}</dd>
+        <dt class="grand">Total</dt><dd class="grand" data-total>₹{{ total|floatformat:2 }}</dd>
+      </dl>
+      <a href="{% url 'checkout' %}" class="btn btn-saram btn-block">Proceed to checkout</a>
+      <small>Coupons can be added at checkout.</small>
+    </aside>
+  </div>
+  {% else %}
+  <div class="checkout-box cart-empty"><span class="icon_bag_alt"></span><h2>Your cart is empty</h2><p>Find something you like and add it here.</p><a class="btn btn-saram" href="{% url 'shop_page' %}">Start shopping</a></div>
+  {% endif %}
+</section>
+{% endblock content %}

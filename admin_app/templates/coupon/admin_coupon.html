@@ -1,0 +1,90 @@
+{% extends 'header.html' %}
+{% load paging %}
+{% load static %}
+
+{% block content %}
+
+{% block title %}
+
+<title>Coupons</title>
+
+{% endblock title %}
+
+
+<div class="container-fluid">
+    <!-- Row 1 -->
+    <div class="row ">
+        <div class="col-lg-12 ">
+            <div class=" mb-3 mt-3">
+                <br><br>
+                <div class="d-flex justify-content-between ">
+                    <a class="btn btn-outline-primary" href="{% url 'add_coupon' %}">
+                        <i class="fa-sharp fa-solid fa-plus"style=""></i>Add Coupon</a>
+                    
+                </div>
+                <br>
+                
+                <div class="d-flex justify-content-center">
+                    <h3>Manage Coupons</h3>
+
+                </div><hr><br>
+                
+                <br>
+                
+
+                
+            </div>
+        </div>
+        <br>
+       
+
+        
+            <br />
+        <br />
+        <!-- User details table -->
+
+        <table class="table table-striped ">
+            <thead>
+                <tr>
+                    <th scope="col" style="display: flex; justify-content: center;">Coupon Code</th>
+                    <th scope="col">Coupon Name</th>
+                    <th scope="col">Coupon Offer</th>
+                    <th scope="col">Used/Total</th>
+                    <th scope="col">Starting Date</th>
+                    <th scope="col">Expiry Date</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            {% paginate coupons 10 as page %}{% for coupon in page %}
+            <tbody>
+                <tr>
+                    <td>{{coupon.coupon_code}}</td>
+                    <td>{{coupon.coupon_name}}</td>
+                    <td>{{ coupon.discount_percentage }}%</td>
+                    <td>{{coupon.used_count}}/{{coupon.usage_limit}}</td>
+                    <td>{{ coupon.added_date|date:"d-m-Y" }}</td>
+                    <td>{{ coupon.expiry_date|date:"d-m-Y" }}</td>
+                    
+                    <td>
+                            <div class="d-flex">
+                                <a href="{% url 'edit_coupon' coupon.pk %}"
+                                    class="btn btn-outline-primary me-4">Edit</a>
+                                <form action="{% url 'del_coupon' coupon.pk %}" method="post" class="d-inline" data-confirm="Customers can no longer use {{ coupon.coupon_code }}." data-title="Delete this coupon?" data-yes="Delete">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger me-4">Delete</button>
+                                </form>
+                            </div>
+                    </td>
+                </tr>
+            </tbody>
+            {% endfor %}
+
+        </table>
+{% page_links page %}
+    </div>
+</div>
+</div>
+</div>
+</div>
+
+{% endblock content %}

@@ -1,0 +1,38 @@
+<div class="form-row">
+  <div class="form-group col-sm-6">
+    <label for="addr-first">First name <span>*</span></label>
+    <input class="form-control" id="addr-first" type="text" name="first_name" value="{{ address.first_name|default:'' }}" maxlength="200" pattern="[A-Za-z]+( [A-Za-z]+)*" title="Letters and single spaces only" autocomplete="given-name" required>
+  </div>
+  <div class="form-group col-sm-6">
+    <label for="addr-last">Last name <span>*</span></label>
+    <input class="form-control" id="addr-last" type="text" name="last_name" value="{{ address.last_name|default:'' }}" maxlength="200" pattern="[A-Za-z]+( [A-Za-z]+)*" title="Letters and single spaces only" autocomplete="family-name" required>
+  </div>
+  <div class="form-group col-sm-6">
+    <label for="addr-email">Email <span>*</span></label>
+    <input class="form-control" id="addr-email" type="email" name="email" value="{{ address.email|default:'' }}" maxlength="254" autocomplete="email" required>
+  </div>
+  <div class="form-group col-sm-6">
+    <label for="addr-mobile">Mobile number <span>*</span></label>
+    <input class="form-control" id="addr-mobile" type="tel" inputmode="numeric" name="mobile_number" value="{{ address.phone_number|default:'' }}" minlength="10" maxlength="12" pattern="[0-9]{10,12}" title="10 to 12 digits" autocomplete="tel" required>
+  </div>
+  <div class="form-group col-12">
+    <label for="addr-house">House name or number <span>*</span></label>
+    <input class="form-control" id="addr-house" type="text" name="house_name" value="{{ address.house_name|default:'' }}" maxlength="200" pattern="[A-Za-z0-9 \-\/]+" title="Letters, numbers, spaces, - and / only" autocomplete="address-line1" required>
+  </div>
+  <div class="form-group col-sm-6">
+    <label for="addr-city">Town or city <span>*</span></label>
+    <input class="form-control" id="addr-city" type="text" name="city" value="{{ address.city|default:'' }}" maxlength="100" pattern="[A-Za-z ]+" title="Letters and spaces only" autocomplete="address-level2" required>
+  </div>
+  <div class="form-group col-sm-6">
+    <label for="addr-state">State <span>*</span></label>
+    <input class="form-control" id="addr-state" type="text" name="state" value="{{ address.state|default:'' }}" maxlength="100" pattern="[A-Za-z ]+" title="Letters and spaces only" autocomplete="address-level1" required>
+  </div>
+  <div class="form-group col-sm-6">
+    <label for="addr-post">Postal code <span>*</span></label>
+    <input class="form-control" id="addr-post" type="text" inputmode="numeric" name="postal_code" value="{{ address.postal_code|default:'' }}" maxlength="6" pattern="[0-9]+" title="Digits only" autocomplete="postal-code" required>
+  </div>
+  <div class="form-group col-sm-6">
+    <label for="addr-country">Country <span>*</span></label>
+    <input class="form-control" id="addr-country" type="text" name="country" value="{{ address.country|default:'' }}" maxlength="100" pattern="[A-Za-z ]+" title="Letters and spaces only" autocomplete="country-name" required>
+  </div>
+</div>

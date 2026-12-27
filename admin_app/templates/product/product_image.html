@@ -1,0 +1,42 @@
+{% extends "header.html" %}
+{% load static %}
+{% block content %}
+
+
+{% block title %}
+<title>Product Image</title>
+{% endblock title %}
+
+
+<div class="container-fluid">
+    {% include "product/steps.html" %}
+    <div class="card offer-form wide">
+        <h3>Photos and colour</h3>
+        <p class="dash-note">Add one colour at a time. Each colour needs 4 photos.</p>
+        <form action="{% url 'product_image' %}" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-pair">
+                <div class="mb-3"><label for="id_product">Product</label>
+                    <select name="product" required id="id_product" class="form-select">
+                        <option value="">Choose a product</option>
+                        {% for product in products %}<option value="{{ product.id }}" {% if product.id|stringformat:"s" == request.GET.product %}selected{% endif %}>{{ product.name }}{% if product.sku %} ({{ product.sku }}){% endif %}</option>{% endfor %}
+                    </select></div>
+                <div class="mb-3"><label for="id_color">Colour</label><input type="text" required autocomplete="off" class="form-control" name="color" id="id_color" maxlength="50" placeholder="Such as Red or Light Blue"></div>
+            </div>
+            <div class="photo-boxes">
+                {% for n in "1234" %}<label class="photo-box"><img alt="" hidden><span><i class="fas fa-image"></i>Photo {{ n }}{% if n == "1" %}<small>Main photo</small>{% endif %}</span><input required type="file" accept="image/*" name="image{{ n }}" aria-label="Photo {{ n }}"></label>{% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary">Save and add sizes</button>
+        </form>
+    </div>
+</div>
+<script>
+    document.querySelectorAll('.photo-box input').forEach(function (input) {
+        input.addEventListener('change', function () {
+            var picture = input.parentNode.querySelector('img');
+            picture.hidden = !input.files.length;
+            if (input.files.length) picture.src = URL.createObjectURL(input.files[0]);
+        });
+    });
+</script>
+{% endblock content %}

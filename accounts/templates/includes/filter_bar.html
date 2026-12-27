@@ -1,0 +1,28 @@
+<form class="filter-bar" method="get" action="{% url 'shop_page' %}">
+  {% if search_query %}<input type="hidden" name="search" value="{{ search_query }}">{% endif %}
+  <select name="category"{% if selected_category %} class="chosen"{% endif %} aria-label="Category">
+    <option value="">Category</option>
+    {% for category in filters.categories %}<option value="{{ category.id }}" {% if category.id|stringformat:"i" in selected_category %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+  </select>
+  <select name="brand"{% if selected_brand %} class="chosen"{% endif %} aria-label="Brand">
+    <option value="">Brand</option>
+    {% for brand in filters.brands %}<option value="{{ brand.id }}" {% if brand.id|stringformat:"i" in selected_brand %}selected{% endif %}>{{ brand.name }}</option>{% endfor %}
+  </select>
+  <select name="size"{% if selected_size %} class="chosen"{% endif %} aria-label="Size">
+    <option value="">Size</option>
+    {% for size in filters.sizes %}<option value="{{ size }}" {% if size in selected_size %}selected{% endif %}>{{ size }}</option>{% endfor %}
+  </select>
+  <select name="color"{% if selected_color %} class="chosen"{% endif %} aria-label="Colour">
+    <option value="">Colour</option>
+    {% for color in filters.colors %}<option value="{{ color }}" {% if color in selected_color %}selected{% endif %}>{{ color }}</option>{% endfor %}
+  </select>
+  <select name="ordering"{% if ordering and ordering != "name" %} class="chosen"{% endif %} aria-label="Sort by">
+    <option value="">Sort</option>
+    <option value="-name" {% if ordering == "-name" %}selected{% endif %}>Name: Z to A</option>
+    <option value="price" {% if ordering == "price" %}selected{% endif %}>Price: low to high</option>
+    <option value="-price" {% if ordering == "-price" %}selected{% endif %}>Price: high to low</option>
+    <option value="created_at" {% if ordering == "created_at" %}selected{% endif %}>New arrivals</option>
+  </select>
+  <a class="btn btn-saram-outline" href="{% url 'shop_page' %}">Show all</a>
+  <noscript><button class="btn btn-saram">Apply</button></noscript>
+</form>

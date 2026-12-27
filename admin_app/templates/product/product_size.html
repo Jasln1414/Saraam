@@ -1,0 +1,33 @@
+{% extends "header.html" %}
+{% load static %}
+{% block content %}
+
+{% block title %}
+<title>Product Size</title>
+{% endblock title %}
+
+
+<div class="container-fluid">
+    {% include "product/steps.html" %}
+    <div class="card offer-form">
+        <h3>Sizes and stock</h3>
+        <p class="dash-note">Add one size at a time. The product can be bought when it has a size in stock.</p>
+        <form action="{% url 'product_size' %}" method="post">
+            {% csrf_token %}
+            <div class="mb-3"><label for="id_pcolor">Product and colour</label>
+                <select name="product_color" required id="id_pcolor" class="form-select">
+                    <option value="">Choose a product</option>
+                    {% for product_color in product_colors %}<option value="{{ product_color.id }}" {% if product_color.id|stringformat:"s" == request.GET.color %}selected{% endif %}>{{ product_color.product.name }} - {{ product_color.color }}</option>{% endfor %}
+                </select></div>
+            {% if added_sizes %}<p class="size-tags">Already added: {% for size in added_sizes %}<span class="tag">{{ size.size }}: {{ size.quantity }}</span> {% endfor %}</p>{% endif %}
+            <div class="form-pair">
+                <div class="mb-3"><label for="id_size">Size</label><input type="text" required autocomplete="off" class="form-control" name="size" id="id_size" maxlength="10" list="sizeIdeas" placeholder="Such as M, 6-12M, 42 mm or 18 inch">
+                    <datalist id="sizeIdeas">{% for size in size_ideas %}<option value="{{ size }}">{% endfor %}</datalist></div>
+                <div class="mb-3"><label for="id_quantity">Quantity</label><input type="number" required min="1" class="form-control" name="quantity" id="id_quantity" placeholder="How many pieces"></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add size</button>
+            <a href="{% url 'product' %}" class="btn btn-outline-primary">Finished</a>
+        </form>
+    </div>
+</div>
+{% endblock content %}

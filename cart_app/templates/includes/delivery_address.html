@@ -1,0 +1,7 @@
+{# Needs: order #}
+{% with a=order.shipping_address_set.first %}{% if a %}
+<section class="info-card">
+  <h2><i class="fa fa-map-marker" aria-hidden="true"></i> Delivery address</h2>
+  <p><strong>{{ a.first_name }} {{ a.last_name }}</strong><br>{{ a.house_name }}<br>{{ a.city }}, {{ a.state }} {{ a.postal_code }}<br>{{ a.country }}<br>Phone: {{ a.phone_number }}</p>
+</section>
+{% endif %}{% endwith %}

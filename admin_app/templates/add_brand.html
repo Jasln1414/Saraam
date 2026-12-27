@@ -1,0 +1,21 @@
+{% extends "header.html" %}
+{% load static crispy_forms_filters %}
+{% block content %}
+{% block title %}
+<title>{% if brand %}Edit{% else %}Add{% endif %} brand</title>
+{% endblock title %}
+
+<div class="container-fluid">
+  <div class="card offer-form">
+    <h3>{% if brand %}Edit brand{% else %}Add brand{% endif %}</h3>
+    <p class="dash-note">The brand name shows on the product cards, and customers can search for it.</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3"><label for="id_brand_name">Brand name</label><input type="text" required maxlength="50" autocomplete="off" class="form-control" name="brand_name" id="id_brand_name" placeholder="Such as SARAAM Studio" value="{% if sent %}{{ name }}{% else %}{{ brand.name }}{% endif %}"></div>
+      <div class="mb-3"><label for="id_description">Description</label><textarea required minlength="10" rows="4" class="form-control" name="description" id="id_description" placeholder="One or two sentences about the brand">{% if sent %}{{ description }}{% else %}{{ brand.description }}{% endif %}</textarea></div>
+      <button type="submit" class="btn btn-primary">{% if brand %}Save changes{% else %}Add brand{% endif %}</button>
+      <a href="{% url 'view_brand' %}" class="btn btn-outline-primary">Go back</a>
+    </form>
+  </div>
+</div>
+{% endblock content %}

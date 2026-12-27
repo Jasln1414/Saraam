@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="breadcrumb-option">
+  <div class="container">
+    <div class="breadcrumb__links">
+      <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
+      <a href="{% url 'profile' %}">Personal Information</a>
+    </div>
+  </div>
+</div>
+<section class="checkout spad">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-3">{% include "includes/account_menu.html" with active="profile" %}</div>
+      <div class="col-lg-9">
+        <form class="account-card saram-form" action="" method="post">
+          {% csrf_token %}
+          <h2>Edit personal information</h2>
+          <div class="form-row">
+            <div class="form-group col-sm-6">
+              <label for="info-first">First name <span>*</span></label>
+              <input class="form-control" id="info-first" type="text" name="first_name" value="{{ customer.user.first_name }}" maxlength="150" autocomplete="given-name" required>
+            </div>
+            <div class="form-group col-sm-6">
+              <label for="info-last">Last name <span>*</span></label>
+              <input class="form-control" id="info-last" type="text" name="last_name" value="{{ customer.user.last_name }}" maxlength="150" autocomplete="family-name" required>
+            </div>
+            <div class="form-group col-sm-6">
+              <label for="info-email">Email <span>*</span></label>
+              <input class="form-control" id="info-email" type="email" name="email" value="{{ customer.user.email }}" maxlength="254" autocomplete="email" required>
+            </div>
+            <div class="form-group col-sm-6">
+              <label for="info-mobile">Mobile number <span>*</span></label>
+              <input class="form-control" id="info-mobile" type="tel" inputmode="numeric" name="phone_number" value="{{ customer.phone_number|default:'' }}" minlength="10" maxlength="12" pattern="[0-9]{10,12}" title="10 to 12 digits" autocomplete="tel" required>
+            </div>
+            <div class="form-group col-12">
+              <label class="d-block">Gender <span>*</span></label>
+              <label class="choice"><input type="radio" name="gender" value="M" {% if customer.gender == 'M' %}checked{% endif %} required> Male</label>
+              <label class="choice"><input type="radio" name="gender" value="F" {% if customer.gender == 'F' %}checked{% endif %}> Female</label>
+              <label class="choice"><input type="radio" name="gender" value="O" {% if customer.gender == 'O' %}checked{% endif %}> Other</label>
+            </div>
+          </div>
+          <div class="text-right">
+            <a href="{% url 'profile' %}" class="btn btn-saram-outline">Cancel</a>
+            <button type="submit" class="btn btn-saram">Save changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock content %}

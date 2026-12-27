@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<!-- Breadcrumb Begin -->
+<div class="breadcrumb-option">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="breadcrumb__links">
+                    <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
+                    <a href="{% url 'shop_cart' %}">Shopping Cart</a>
+                    <a href="{% url 'checkout' %}">Checkout</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Breadcrumb End -->
+
+{% if addresses %}
+<section class="spad saram-checkout">
+  <div class="container">
+    <h1 class="page-title">Checkout</h1>
+    <form id="couponForm" action="{% url 'checkout' %}" method="post">{% csrf_token %}</form>
+    <form id="placeOrderForm" action="{% url 'place_order' %}" method="post" data-confirm="Order total: ₹{{ total }}" data-title="Place this order?" data-yes="Place order" data-sign="info">
+      {% csrf_token %}
+      <div class="row">
+        <div class="col-lg-7">
+          <div class="checkout-box">
+            <div class="checkout-head"><h2><span>1</span> Delivery address</h2>
+              <button type="button" class="btn btn-saram-outline" data-toggle="modal" data-target="#addressModal">Add new address</button></div>
+            <div class="choice-list two">
+              {% for i in addresses %}
+              <label class="choice-card">
+                <input required type="radio" name="select_address" value="{{ i.id }}" {% if forloop.first %}checked{% endif %}>
+                <span class="choice-body"><strong>{{ i.first_name }} {{ i.last_name }}</strong>
+                  <span>{{ i.house_name }}</span><span>{{ i.city }}, {{ i.state }} {{ i.postal_code }}</span><span>{{ i.country }}</span><span>Phone: {{ i.phone_number }}</span></span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="checkout-box">
+            <div class="checkout-head"><h2><span>2</span> Payment method</h2></div>
+            <div class="choice-list">
+              <label class="choice-card {% if total > 3000 %}off{% endif %}">
+                <input required type="radio" name="payment_method" value="COD" {% if total > 3000 %}disabled{% else %}checked{% endif %}>
+                <span class="choice-body"><strong>Cash on delivery</strong><span>{% if total > 3000 %}Not available for orders over ₹3000{% else %}Pay when your order arrives{% endif %}</span></span><i class="fa fa-money"></i>
+              </label>
+              {% if stripe_enabled %}
+              <label class="choice-card">
+                <input required type="radio" name="payment_method" value="Stripe INR" {% if total > 3000 %}checked{% endif %}>
+                <span class="choice-body"><strong>Card in rupees: ₹{{ total }}</strong><span>Secure payment by Stripe</span></span><i class="fa fa-credit-card"></i>
+              </label>
+              <label class="choice-card">
+                <input required type="radio" name="payment_method" value="Stripe USD">
+                <span class="choice-body"><strong>Card in US dollars: ${{ total_usd }}</strong><span>Secure payment by Stripe</span></span><i class="fa fa-credit-card"></i>
+              </label>
+              {% endif %}
+              <label class="choice-card">
+                <input required type="radio" name="payment_method" value="wallet">
+                <span class="choice-body"><strong>Wallet</strong><span>Use your SARAAM wallet balance</span></span><i class="fa fa-google-wallet"></i>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="checkout-box">
+            <div class="checkout-head"><h2><span>3</span> Your order</h2></div>
+            <div class="sum-lines">
+              {% for item in cartitems %}
+              <div class="sum-item"><img src="{{ item.product.image1.url }}" alt=""><div><strong>{{ item.product.product.name }}</strong><span>Size {{ item.product_size }} · Qty {{ item.quantity }}</span></div><b>₹{{ item.total_price }}</b></div>
+              {% endfor %}
+            </div>
+            <div class="coupon-row">
+              {% if coupon_applied %}
+              <input type="hidden" name="action" value="remove_coupon" form="couponForm">
+              <span>Coupon applied</span><button type="submit" form="couponForm" class="btn btn-saram-outline">Remove</button>
+              {% else %}
+              <select name="coupon_code" aria-label="Coupon" form="couponForm">
+                <option value="">Select a coupon</option>
+                {% for coupon in coupons %}<option value="{{ coupon.coupon_code }}">{{ coupon.coupon_code }} - {{ coupon.coupon_name }} ({{ coupon.discount_percentage }}% off)</option>{% endfor %}
+              </select><button type="submit" form="couponForm" class="btn btn-saram-outline">Apply</button>
+              {% endif %}
+            </div>
+            <dl class="order-sum">
+              <dt>Subtotal</dt><dd>₹{{ sub_total }}</dd>
+              {% if discount_amount %}<dt>Discount</dt><dd>−₹{{ discount_amount }}</dd>{% endif %}
+              <dt>Shipping</dt><dd>₹{{ shipping_fee }}</dd>
+              <dt class="grand">Total</dt><dd class="grand">₹{{ total }}</dd>
+            </dl>
+            <button type="submit" class="btn btn-saram btn-block">Place order</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+{% else %}
+<section class="checkout spad">
+  <div class="container">
+    <div class="account-card text-center mx-auto" style="max-width: 520px;">
+      <h2>Where should we deliver?</h2>
+      <p>Add a delivery address to see your payment options.</p>
+      <p><strong>Order total: ₹{{ total }}</strong></p>
+      <button type="button" class="btn btn-saram" data-toggle="modal" data-target="#addressModal">Add address</button>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% include "includes/address_modal.html" %}
+{% endblock content %}

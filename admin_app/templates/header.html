@@ -1,0 +1,228 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {% block title %}
+    <title>Dashboard</title>
+    {% endblock title %}
+    <link rel="stylesheet" href="{% static 'css/styles.min.css' %}" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <script src="https://kit.fontawesome.com/e3b54ba5af.js" crossorigin="anonymous"></script>
+    <link rel="icon" type="image/png" href="{% static 'images/logos/fotor-2024041518653.png' %}">
+
+
+{% block style %}
+    <style>
+
+      .text-nowrap {
+        white-space: nowrap !important;
+        padding-top: 24px;
+    }
+    </style>
+{% endblock style %}
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/saram-admin.css' %}?v=16" />
+  <link rel="stylesheet" href="{% static 'css/saram-alerts.css' %}?v=2" />
+  <script src="{% static 'js/sweetalert.min.js' %}"></script>
+  <script src="{% static 'js/saram-alerts.js' %}?v=3"></script>
+  </head>
+
+  <body>
+    <!-- Body Wrapper -->
+    <div class="page-wrapper" id="main-wrapper" data-layout="vertical" data-navbarbg="skin6" data-sidebartype="full" data-sidebar-position="fixed" data-header-position="fixed">
+      <!-- Sidebar Start -->
+      <aside class="left-sidebar ">
+        <!-- Sidebar scroll -->
+        <div>
+            <div class="brand-logo d-flex align-items-center justify-content-between">
+                <a href="{% url 'dashboard' %}" class="text-nowrap logo-img"><span class="saram-logo">SARAAM</span></a>
+                <div class="close-btn d-xl-none d-block sidebartoggler cursor-pointer" id="sidebarCollapse">
+                    
+                </div>
+            </div>
+<!-- Sidebar navigation -->
+<nav class="sidebar-nav scroll-sidebar" data-simplebar="">
+<ul id="sidebarnav">
+    <li class="nav-small-cap">
+        <i class="ti ti-dots nav-small-cap-icon fs-4"></i>
+        <span class="hide-menu">Home</span>
+    </li>
+    <li class="sidebar-item">
+        <a class="sidebar-link" href="{% url 'dashboard' %}" aria-expanded="false">
+            <span><i class="ti ti-layout-dashboard"></i></span>
+            <span class="hide-menu">Dashboard</span>
+        </a>
+    </li>
+
+    <li class="sidebar-item">
+        <a class="sidebar-link" href="{% url 'customer' %}" aria-expanded="false">
+            <span><i class="fas fa-user"></i> </i></span>
+            <span class="hide-menu">Customer</span>
+        </a>
+    </li>
+
+{% with here=request.resolver_match.url_name %}
+    <li class="sidebar-item">
+        <details name="side-menu" class="side-menu"{% if here == 'product' or here == 'add_product' or here == 'product_image' or here == 'product_size' or here == 'product_recycle_bin' %} open{% endif %}>
+            <summary class="sidebar-link"><span><i class="fas fa-shirt"></i></span><span class="hide-menu">Products</span></summary>
+            <a class="{% if here == 'product' %}now{% endif %}" href="{% url 'product' %}"><i class="fas fa-list"></i>All products</a>
+            <a class="{% if here == 'add_product' %}now{% endif %}" href="{% url 'add_product' %}"><i class="fas fa-plus"></i>1. Add product</a>
+            <a class="{% if here == 'product_image' %}now{% endif %}" href="{% url 'product_image' %}"><i class="fas fa-image"></i>2. Photos and colour</a>
+            <a class="{% if here == 'product_size' %}now{% endif %}" href="{% url 'product_size' %}"><i class="fas fa-ruler"></i>3. Sizes and stock</a>
+            <a class="{% if here == 'product_recycle_bin' %}now{% endif %}" href="{% url 'product_recycle_bin' %}"><i class="fas fa-trash"></i>Recycle bin</a>
+        </details>
+    </li>
+    <li class="sidebar-item">
+        <details name="side-menu" class="side-menu"{% if here == 'category' or here == 'add_category' or here == 'category_offer' or here == 'add_category_offer' or here == 'recyclebin' %} open{% endif %}>
+            <summary class="sidebar-link"><span><i class="fas fa-list-alt"></i></span><span class="hide-menu">Categories</span></summary>
+            <a class="{% if here == 'category' %}now{% endif %}" href="{% url 'category' %}"><i class="fas fa-list"></i>All categories</a>
+            <a class="{% if here == 'add_category' %}now{% endif %}" href="{% url 'add_category' %}"><i class="fas fa-plus"></i>Add category</a>
+            <a class="{% if here == 'category_offer' %}now{% endif %}" href="{% url 'category_offer' %}"><i class="fas fa-percent"></i>Category offers</a>
+            <a class="{% if here == 'add_category_offer' %}now{% endif %}" href="{% url 'add_category_offer' %}"><i class="fas fa-plus"></i>Add offer</a>
+            <a class="{% if here == 'recyclebin' %}now{% endif %}" href="{% url 'recyclebin' %}"><i class="fas fa-trash"></i>Recycle bin</a>
+        </details>
+    </li>
+    <li class="sidebar-item">
+        <details name="side-menu" class="side-menu"{% if here == 'view_brand' or here == 'add_brand' %} open{% endif %}>
+            <summary class="sidebar-link"><span><i class="fas fa-tag"></i></span><span class="hide-menu">Brands</span></summary>
+            <a class="{% if here == 'view_brand' %}now{% endif %}" href="{% url 'view_brand' %}"><i class="fas fa-list"></i>All brands</a>
+            <a class="{% if here == 'add_brand' %}now{% endif %}" href="{% url 'add_brand' %}"><i class="fas fa-plus"></i>Add brand</a>
+        </details>
+    </li>
+{% endwith %}
+
+    <li class="sidebar-item">
+        <a class="sidebar-link" href="{% url 'order' %}" aria-expanded="false">
+            <span><i class="fas fa-shopping-cart"></i></span>
+            <span class="hide-menu">Orders</span>
+        </a>
+    </li>
+    <li class="sidebar-item">
+        <a class="sidebar-link" href="{% url 'returns' %}" aria-expanded="false">
+            <span><i class="fas fa-undo"></i></span>
+            <span class="hide-menu">Returns</span>
+        </a>
+    </li>
+
+
+    <li class="sidebar-item">
+        <a class="sidebar-link" href="{% url 'sales_report' %}" aria-expanded="false">
+            <span><i class="fa-solid fa-file-invoice"></i></span>
+            <span class="hide-menu">Sales Report</span>
+        </a>
+    </li>
+
+
+    <li class="sidebar-item">
+        <a class="sidebar-link" href="{% url 'admin_coupon' %}" aria-expanded="false">
+            <span><i class="fas fa-tags"></i></span>
+            <span class="hide-menu">Coupons</span>
+        </a>
+    </li>
+   
+</ul>
+
+</nav>
+<!-- End Sidebar navigation -->
+        </div>
+        <!-- End Sidebar scroll -->
+    </aside>
+    <!-- Sidebar End -->
+    <!-- Main wrapper -->
+    <div class="body-wrapper  ">
+        <!-- Header Start -->
+        <header class="app-header   ">
+            <nav class="navbar navbar-expand-lg navbar-light">
+                <ul class="navbar-nav  ">
+                    <li class="nav-item d-block d-xl-none">
+                        <a class="nav-link sidebartoggler nav-icon-hover" id="headerCollapse"
+                            href="javascript:void(0)"><i class="ti ti-menu-2"></i></a>
+                    </li>
+                    <li class="nav-item  d-flex">
+                        <a class="nav-link nav-icon-hover " href="javascript:void(0)">
+                            <i class="ti ti-bell-ringing"></i>
+
+                            <div class="notification bg-primary rounded-circle"></div>
+
+                        </a>
+                    </li>
+                </ul>
+                <div class="navbar-collapse justify-content-end px-0" id="navbarNav">
+                    <div class="d-flex  justify-content-center ">
+                    </div>
+                    <ul class="navbar-nav flex-row ms-auto align-items-center justify-content-end">
+                       
+                        <li class="nav-item dropdown">
+                            <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="drop2"
+                                data-bs-toggle="dropdown" aria-expanded="false"><span class="saram-profile"><span class="d-none d-md-inline">SARAAM Admin</span><span class="saram-avatar" aria-label="SARAAM admin profile">S</span></span></a>
+                            <div class="dropdown-menu dropdown-menu-end dropdown-menu-animate-up"
+                                aria-labelledby="drop2">
+                                <div class="message-body">
+                                    
+                                    <a href="{% url 'index' %}"
+                                        class="d-flex align-items-center gap-2 dropdown-item">
+                                        <i class="ti ti-mail fs-6"></i>
+                                        <p class="mb-0 fs-3">View shop</p>
+                                    </a>
+                                    <a href="{% url 'dashboard' %}"
+                                        class="d-flex align-items-center gap-2 dropdown-item">
+                                        <i class="ti ti-list-check fs-6"></i>
+                                        <p class="mb-0 fs-3">Dashboard</p>
+                                    </a>
+                                    <form action="{% url 'admin_logout' %}" method="post" class="mx-3 mt-2" data-confirm="You will need to log in again." data-title="Log out?" data-yes="Log out">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-primary d-block w-100">Logout</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </header>
+        <!-- Header End -->
+{% include "includes/alerts.html" %}
+{% block content %}
+{% endblock content %}
+    <script src="{% static 'libs/jquery/dist/jquery.min.js' %}"></script>
+    <script src="{% static 'libs/bootstrap/dist/js/bootstrap.bundle.min.js' %}"></script>
+    <script>
+      // On phones each table row becomes a card, labelled from the table's headings
+      document.querySelectorAll('.body-wrapper table').forEach(function (table) {
+        var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+        if (!heads.length || table.querySelector('td[data-label]')) return;
+        table.classList.add('stack-admin');
+        table.querySelectorAll('tbody tr').forEach(function (row) {
+          Array.prototype.forEach.call(row.children, function (cell, n) { cell.setAttribute('data-label', heads[n] || ''); });
+        });
+      });
+    </script>
+    <script>
+      // Open the calendar when any part of a date box is clicked
+      document.addEventListener("click", function (event) {
+        var box = event.target;
+        if (box.matches && box.matches('input[type="date"]') && box.showPicker && !box.readOnly && !box.disabled) {
+          try { box.showPicker(); } catch (error) { /* the browser opens it by itself */ }
+        }
+      });
+    </script>
+    <script>
+      // Drop-down boxes close when you click somewhere else or press Escape
+      function closePops(keep) {
+        document.querySelectorAll('details.pop[open]').forEach(function (pop) { if (pop !== keep) pop.open = false; });
+      }
+      document.addEventListener('click', function (event) { closePops(event.target.closest('details.pop')); });
+      document.addEventListener('keydown', function (event) {
+        var pop = document.querySelector('details.pop[open]');
+        if (event.key === 'Escape' && pop) { pop.open = false; pop.querySelector('summary').focus(); }
+      });
+    </script>
+    <script src="{% static 'js/sidebarmenu.js' %}"></script>
+    <script src="{% static 'js/app.min.js' %}"></script>
+    <script src="{% static 'libs/apexcharts/dist/apexcharts.min.js' %}"></script>
+    <script src="{% static 'libs/simplebar/dist/simplebar.js' %}"></script>
+    <script src="{% static 'js/dashboard.js' %}"></script>
+  </body>
+</html>

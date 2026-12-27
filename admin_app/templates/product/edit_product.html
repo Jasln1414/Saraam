@@ -1,0 +1,193 @@
+{% extends "header.html" %}
+{% load static %}
+
+{% block content %}
+
+{% block title %}
+<title>Edit Product</title>
+{% endblock title %}
+
+<head>
+    <!-- Bootstrap CSS -->
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-12">
+            <form action="" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% for error in form.non_field_errors %}
+                <p class="saram-message" data-tag="error" hidden>{{ error }}</p>
+                {% endfor %}
+                <div class="form-group">
+                    <label for="productName">Product Name</label>
+                    <input type="text" name="name" id="productName" class="form-control"
+                        value="{{ form.name.value|default_if_none:'' }}" >
+                </div>
+                {% for error in form.name.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="form-group">
+                    <label for="productBrand">Brand</label>
+                    <select name="brand" id="productBrand" class="form-control">
+                        <option value="" {% if not form.brand.value %}selected{% endif %}>Choose Brand</option>
+                        {% for brand in brands %}
+                            <option value="{{ brand.pk }}" {% if brand.pk|stringformat:"s" == form.brand.value|stringformat:"s" %}selected{% endif %}>
+                                {{ brand.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% for error in form.brand.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="form-group">
+                    <label for="productCategory">Category</label>
+                    <select name="category" id="productCategory" class="form-control">
+                        <option value="{{ form.category.value }}" selected>{{ color_image.product.category.name }}
+                        </option>
+                    </select>
+                </div>
+                {% for error in form.category.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="form-group">
+                    <label for="productName">Product Type</label>
+                    <input type="text" name="type" id="productName" class="form-control"
+                        value="{{ form.type.value|default_if_none:'' }}" >
+                </div>
+                {% for error in form.type.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+
+                <div class="form-group">
+                    <label for="productSku">SKU (optional)</label>
+                    <input type="text" name="sku" id="productSku" maxlength="64" class="form-control"
+                        value="{{ form.sku.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.sku.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+
+                <div class="form-group">
+                    <label for="productPrice">Price</label>
+                    <input type="number" step="0.01" name="price" id="productPrice" class="form-control"
+                        value="{{ form.price.value|default_if_none:'' }}" >
+                </div>
+                {% for error in form.price.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+
+                <div class="form-group">
+                    <label for="productSizes">Sizes & Quantities</label>
+                    <div class="input-group mb-3">
+                        {% for size in sizes %}
+                        <div class="input-group-prepend">
+                            <span class="input-group-text">{{ size.size }}</span>
+                        </div>
+                        <input type="number" step="1" name="{{ size.size }}" id="{{ size.size }}" class="form-control" value="{{ size.form_quantity }}">
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="productOldPrice">percentage</label>
+                    <input type="number" step="1" name="percentage" id="productPrice" class="form-control"
+                        value="{{ form.percentage.value|default_if_none:'' }}" >
+                </div>
+                {% for error in form.percentage.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+
+                <div class="form-group">
+                    <label for="productOldPrice">Expiry Date</label>
+                    <input type="date" name="exp_date" id="producPriceExpDate" class="form-control"
+                        value="{{ form.exp_date.value|date:'Y-m-d'|default:form.exp_date.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.exp_date.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="form-group">
+                    <label for="productDescription">Description</label>
+                    <textarea name="description" id="productDescription" class="form-control" rows="8">{{ form.description.value|default_if_none:'' }}</textarea>
+                </div>
+                {% for error in form.description.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <hr>
+                <h5>USD market pricing</h5>
+                <div class="form-group">
+                    <label for="editPriceUsd">USD price</label>
+                    <input type="number" step="0.01" name="price_usd" id="editPriceUsd" class="form-control"
+                        value="{{ form.price_usd.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.price_usd.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="form-group">
+                    <label for="editDiscountUsd">USD discount percentage</label>
+                    <input type="number" step="0.01" name="discount_percentage_usd" id="editDiscountUsd" class="form-control"
+                        value="{{ form.discount_percentage_usd.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_percentage_usd.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="form-group">
+                    <label for="editDiscountStartUsd">USD discount start date</label>
+                    <input type="date" name="discount_start_date_usd" id="editDiscountStartUsd" class="form-control"
+                        value="{{ form.discount_start_date_usd.value|date:'Y-m-d'|default:form.discount_start_date_usd.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_start_date_usd.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="form-group">
+                    <label for="editDiscountEndUsd">USD discount end date</label>
+                    <input type="date" name="discount_end_date_usd" id="editDiscountEndUsd" class="form-control"
+                        value="{{ form.discount_end_date_usd.value|date:'Y-m-d'|default:form.discount_end_date_usd.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_end_date_usd.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <hr>
+                <h5>INR market pricing</h5>
+                <div class="form-group">
+                    <label for="editPriceInr">INR price</label>
+                    <input type="number" step="0.01" name="price_inr" id="editPriceInr" class="form-control"
+                        value="{{ form.price_inr.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.price_inr.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="form-group">
+                    <label for="editDiscountInr">INR discount percentage</label>
+                    <input type="number" step="0.01" name="discount_percentage_inr" id="editDiscountInr" class="form-control"
+                        value="{{ form.discount_percentage_inr.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_percentage_inr.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="form-group">
+                    <label for="editDiscountStartInr">INR discount start date</label>
+                    <input type="date" name="discount_start_date_inr" id="editDiscountStartInr" class="form-control"
+                        value="{{ form.discount_start_date_inr.value|date:'Y-m-d'|default:form.discount_start_date_inr.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_start_date_inr.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                <div class="form-group">
+                    <label for="editDiscountEndInr">INR discount end date</label>
+                    <input type="date" name="discount_end_date_inr" id="editDiscountEndInr" class="form-control"
+                        value="{{ form.discount_end_date_inr.value|date:'Y-m-d'|default:form.discount_end_date_inr.value|default_if_none:'' }}">
+                </div>
+                {% for error in form.discount_end_date_inr.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                {% if request.method == 'POST' and request.FILES %}
+                <p class="saram-message" data-tag="warning" hidden>Browsers do not retain file selections after a response. Re-select any new images listed below before resubmitting.</p>
+                {% endif %}
+                <div class="d-flex">
+                    <div class="form-group">
+                        <label for="productImage1">Image 1</label>
+                        <input type="file" name="image1" id="productImage1" class="form-control-file">
+                        {% if color_image.image1 %}<small>Current image: <a href="{{ color_image.image1.url }}">{{ color_image.image1.name }}</a></small><br>{% endif %}
+                        {% if request.FILES.image1 %}<small>Submitted image: {{ request.FILES.image1.name }}</small>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="productImage2">Image 2</label>
+                        <input type="file" name="image2" id="productImage2" class="form-control-file">
+                        {% if color_image.image2 %}<small>Current image: <a href="{{ color_image.image2.url }}">{{ color_image.image2.name }}</a></small><br>{% endif %}
+                        {% if request.FILES.image2 %}<small>Submitted image: {{ request.FILES.image2.name }}</small>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="productImage3">Image 3</label>
+                        <input type="file" name="image3" id="productImage3" class="form-control-file">
+                        {% if color_image.image3 %}<small>Current image: <a href="{{ color_image.image3.url }}">{{ color_image.image3.name }}</a></small><br>{% endif %}
+                        {% if request.FILES.image3 %}<small>Submitted image: {{ request.FILES.image3.name }}</small>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="productImage4">Image 4</label>
+                        <input type="file" name="image4" id="productImage4" class="form-control-file">
+                        {% if color_image.image4 %}<small>Current image: <a href="{{ color_image.image4.url }}">{{ color_image.image4.name }}</a></small><br>{% endif %}
+                        {% if request.FILES.image4 %}<small>Submitted image: {{ request.FILES.image4.name }}</small>{% endif %}
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </form>
+            <br>
+
+            
+            <br />
+            <br />
+        </div>
+    </div>
+</div>
+
+
+
+{% endblock content %}

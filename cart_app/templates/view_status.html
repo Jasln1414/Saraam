@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="breadcrumb-option"><div class="container"><div class="breadcrumb__links">
+  <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
+  <a href="{% url 'view_all_order' %}">My Orders</a>
+  <a href="#">Track item</a>
+</div></div></div>
+<section class="spad saram-orders"><div class="container"><div class="row">
+  <div class="col-lg-3">{% include "includes/account_menu.html" with active="orders" %}</div>
+  <div class="col-lg-9">
+    <h1 class="page-title">Track item</h1>
+    <article class="order-card">
+      {% if order_items.status == 'Cancelled' or order_items.cancel %}
+      <p class="order-note">This item has been cancelled.</p>
+      {% elif order_items.status == 'Returned' or order_items.return_product %}
+      <p class="order-note">This item has been returned.</p>
+      {% elif order_items.status == 'Pending' %}
+      <p class="order-note">This order is waiting for payment to be confirmed.</p>
+      {% else %}
+      <ol class="track-steps">
+        <li class="done">Order placed</li>
+        <li {% if order_items.status == 'Shipped' or order_items.status == 'Out for Delivery' or order_items.status == 'Delivered' %}class="done"{% endif %}>Shipped</li>
+        <li {% if order_items.status == 'Out for Delivery' or order_items.status == 'Delivered' %}class="done"{% endif %}>Out for delivery</li>
+        <li {% if order_items.status == 'Delivered' %}class="done"{% endif %}>Delivered</li>
+      </ol>
+      {% endif %}
+      <header>
+        <div><small>Order ID</small><strong>{{ order_items.order.tracking_id }}</strong></div>
+        <div><small>Placed on</small><strong>{{ order_items.created_at|date:"d M Y" }}</strong></div>
+        <div><small>Payment</small><strong>{{ order_items.order.payment_method }}</strong></div>
+        <div class="order-state"><span class="status-badge {% if order_items.status == 'Delivered' %}is-good{% elif order_items.status == 'Cancelled' or order_items.status == 'Payment Failed' %}is-bad{% elif order_items.status == 'Pending' or order_items.status == 'Returned' or order_items.status == 'Refunded' %}is-wait{% endif %}">{{ order_items.status }}</span></div>
+      </header>
+      <div class="order-line big">
+        {% if order_items.product %}<img src="{{ order_items.product.image1.url }}" alt="">{% endif %}
+        <div class="order-line-text">
+          <strong>{{ order_items.product.product.name }}</strong>
+          <span>{{ order_items.product.color }} · Size {{ order_items.size }} · Qty {{ order_items.qty }}</span>
+          <span>₹{{ total_price }}{% if order_items.order.shipping_charge %} + ₹{{ order_items.order.shipping_charge }} shipping for the order{% endif %}</span>
+        </div>
+      </div>
+      <footer>
+        <a class="btn btn-saram-outline" href="{% url 'view_order' order_items.order.id %}">Order details</a>
+        <div class="order-actions">
+          {% if not order_items.request_cancel and not order_items.cancel and not order_items.request_return and not order_items.return_product and order_items.status == 'Delivered' %}
+          <a href="{% url 'invoice' order_items.id %}" class="btn btn-saram"><i class="fa fa-download"></i> Invoice</a>
+          {% endif %}
+          {% if order_items.status == 'Order Placed' and not order_items.request_cancel and not order_items.cancel %}
+          <button type="button" class="btn btn-outline-danger" data-toggle="modal" data-target="#cancelModal">Cancel item</button>
+          {% elif order_items.status == 'Order Placed' and order_items.request_cancel %}
+          <span class="status-badge is-wait">Cancel requested</span>
+          {% elif order_items.status == 'Delivered' and order_items.request_return %}
+          <span class="status-badge is-wait">{% if order_items.return_state == 'approved' %}Return approved{% else %}Return requested{% endif %}</span>
+          {% elif order_items.return_state == 'rejected' %}
+          <span class="status-badge is-bad">Return not accepted</span>
+          {% elif order_items.can_return %}
+          <span class="text-muted">Return by {{ order_items.return_until|date:"d M Y" }}</span>
+          <button type="button" class="btn btn-saram-outline" data-toggle="modal" data-target="#returnModal">Return item</button>
+          {% elif order_items.status == 'Shipped' %}
+          <span class="text-muted">Shipped items can't be cancelled.</span>
+          {% endif %}
+        </div>
+      </footer>
+    </article>
+    {% if order_items.return_state %}{% include "includes/return_details.html" with item=order_items %}
+    {% elif order_items.refund %}<section class="info-card"><h2><i class="fa fa-money" aria-hidden="true"></i> Refund details</h2><dl class="info-list">{% include "includes/refund_rows.html" with refund=order_items.refund %}</dl></section>{% endif %}
+    <div class="info-grid">
+      {% include "includes/delivery_address.html" with order=order_items.order %}
+{% if order_items.product.product.description %}<section class="info-card"><h2><i class="fa fa-info-circle" aria-hidden="true"></i> Product description</h2><p>{{ order_items.product.product.description|linebreaksbr }}</p></section>{% endif %}
+    </div>
+  </div>
+</div></div></section>
+
+<div class="modal fade" id="cancelModal" tabindex="-1" role="dialog" aria-labelledby="cancelTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form class="modal-content" method="post" action="{% url 'request_cancel_order' order_items.pk %}">
+      {% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title" id="cancelTitle">Cancel this item?</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+      <div class="modal-body">We'll send your cancel request to the shop. You can't undo this.</div>
+      <div class="modal-footer"><button type="button" class="btn btn-saram-outline" data-dismiss="modal">Keep it</button>
+        <button type="submit" class="btn btn-danger">Yes, cancel</button></div>
+    </form>
+  </div>
+</div>
+<div class="modal fade" id="returnModal" tabindex="-1" role="dialog" aria-labelledby="returnTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form class="modal-content saram-form" method="post" action="{% url 'request_return_product' order_items.id %}">
+      {% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title" id="returnTitle">Return this item</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+      <div class="modal-body"><label for="id_reason">Why are you returning it? <span>*</span></label>
+        <select id="id_reason" name="reason" class="form-control" required>
+          <option value="">Select a reason</option>{% for reason in return_reasons %}<option>{{ reason }}</option>{% endfor %}
+        </select>
+        <label for="id_details" class="mt-3">Tell us more (needed for Other)</label>
+        <textarea id="id_details" name="details" class="form-control" rows="3" maxlength="500"></textarea></div>
+      <div class="modal-footer"><button type="button" class="btn btn-saram-outline" data-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-saram">Send request</button></div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

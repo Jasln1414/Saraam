@@ -1,0 +1,22 @@
+{# The story of one return: reason, answer and refund. Needs: item #}
+{% with refund=item.refund state=item.return_state %}
+<section class="info-card return-card">
+  <h2><i class="fa fa-undo" aria-hidden="true"></i> Return details</h2>
+  <ol class="track-steps">
+    <li class="done">Requested</li>
+    {% if state == 'rejected' and item.return_approved_at %}<li class="done">Approved</li>{% endif %}
+    {% if state == 'rejected' %}<li class="done refused">Not accepted</li>{% else %}
+    <li {% if state == 'approved' or state == 'accepted' %}class="done"{% endif %}>Approved</li>
+    <li {% if state == 'accepted' %}class="done"{% endif %}>Item received</li>
+    <li {% if refund %}class="done"{% endif %}>Refunded</li>{% endif %}
+  </ol>
+  <dl class="info-list">
+    <dt>Your reason</dt><dd>{{ item.return_reason|default:"Not given" }}</dd>
+    <dt>Item</dt><dd>{{ item.product.product.name }}, {{ item.product.color }}, size {{ item.size }}, qty {{ item.qty }}</dd>
+    {% if state == 'rejected' %}<dt>Why not accepted</dt><dd class="refused-text">{{ item.return_reject_reason }}</dd>{% endif %}
+    {% if refund %}{% include "includes/refund_rows.html" %}
+    {% elif state == 'waiting' %}<dt>Refund</dt><dd>Paid to your wallet after the shop approves the return and receives the item</dd>
+    {% elif state == 'approved' %}<dt>Next step</dt><dd>Please send the item back. Your refund is paid after we receive and check it.</dd>{% endif %}
+  </dl>
+</section>
+{% endwith %}

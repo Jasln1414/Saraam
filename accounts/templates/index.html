@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% load paging %}
+{% load static %}
+{% block content %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Style+Script&display=swap" rel="stylesheet">
+
+<style>
+
+.container {
+        width: 100%;
+        max-width: 90%; /* Adjust to a smaller value if needed */
+        margin: 0 auto;
+        padding: 10px; /* Reduce padding if needed */
+    }
+    
+  .title {
+    font-family: 'Style Script', cursive !important;
+    font-weight: 400;
+    font-style: normal;
+  }
+
+  .carousel-item {
+    position: relative;
+  }
+
+  .carousel-caption {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: #fff;
+  }
+
+  .carousel-caption h5 {
+    font-size: 2em;
+    font-weight: bold;
+  }
+
+  .carousel-caption p {
+    font-size: 1.2em;
+  }
+
+  .carousel-caption .price {
+    font-size: 1.5em;
+    font-weight: bold;
+    margin-top: 10px;
+  }
+  
+  .banner_image {
+    height: 430px !important;
+  }
+
+  .carousel-item img {
+    width: 100%;
+    height: 405px;
+  }
+
+  .carousel-control-prev,
+  .carousel-control-next {
+    width: 5%;
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  * {
+    font-family: "Montserrat", sans-serif;
+  }
+</style>
+
+<!-- Welcome banner -->
+<section class="saram-brand">
+  <div class="saram-brand-frame">
+    {% include "includes/brand_art.html" %}
+    <p class="brand-top">Women &middot; Men &middot; Baby &middot; Accessories</p>
+    <h1>SARAAM</h1>
+    <div class="brand-line"><i></i></div>
+    <div class="brand-row">
+      <p class="brand-tag">Elegance in every style</p>
+      <a class="btn btn-saram" href="{% url 'shop_page' %}">Shop new styles</a>
+    </div>
+  </div>
+</section>
+<div class="container filter-top">{% include "includes/filter_bar.html" %}</div>
+
+
+<!-- Product Section Begin -->
+<section class="product spad" id="products">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-4 col-md-4">
+        <div class="section-title text-center">
+          <h4>New Products</h4>
+        </div>
+      </div>
+      <br>
+      <div class="col-lg-8 col-md-8">
+        <ul class="filter__controls">
+          <li class="active">All</li>
+          <li><a href="{% url 'shop_page' %}?section=women">Women</a></li>
+          <li><a href="{% url 'shop_page' %}?section=men">Men</a></li>
+          <li><a href="{% url 'shop_page' %}?section=baby">Baby</a></li>
+          <li><a href="{% url 'shop_page' %}?section=accessories">Accessories</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="row property__gallery">
+      {% paginate products_color 8 as page %}{% for color in page %}
+      <div class="col-lg-3 col-md-4 col-sm-6 mix {{ color.product.category.name|slugify }}">
+        <div class="product__item">
+          <div class="product__item__pic set-bg">
+            {% if color.is_listed and color.product.category.is_listed %}
+            <!-- Optionally add some content or classes when the product is listed -->
+            {% else %}
+            <div class="label new" style="background-color: red;">Out Of Stock</div>
+            {% endif %}
+            <a href="{% url 'product_detail' color.id %}"><img src="{{ color.image1.url }}" alt=""></a>
+            <ul class="product__hover">
+              <li>
+                <a href="{{color.image1.url}}" class="image-popup"><span class="arrow_expand"></span></a>
+              </li>
+              <li>
+                <a href="#"><span class="icon_heart_alt"></span></a>
+              </li>
+            </ul>
+          </div>
+    
+          <div class="product__item__text">
+            {% if color.product.brand %}<p class="card-brand">{{ color.product.brand.name }}</p>{% endif %}
+            <h6><a href="{% url 'product_detail' color.id %}">{{color.product.name }}</a></h6>
+            <div class="rating">
+              <i class="fa fa-star"></i>
+              <i class="fa fa-star"></i>
+              <i class="fa fa-star"></i>
+              <i class="fa fa-star"></i>
+              <i class="fa fa-star"></i>
+            </div>
+            <!-- Display the price -->
+            <div class="product__price">
+              {% if color.product.offer_price < color.product.price %}₹{{ color.product.offer_price }} <del>₹{{ color.product.price }}</del>{% else %}₹{{ color.product.price }}{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+{% page_links page "products" %}
+</section>
+<!-- Product Section End -->
+<style>
+  .d-flex {
+    display: flex;
+}
+
+.same-height {
+    flex: 1;  /* Ensures both divs take equal width if needed */
+    display: flex;
+    flex-direction: column; /* Allows the content inside to flow vertically */
+}
+.discount__text {
+  height: 528px;
+}
+
+</style>
+<!-- Discount Section Begin -->
+<section class="discount saram-sale">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-6 p-0 same-height">
+        <div class="discount__pic">
+          <img src="{% static 'img/discount.jpg' %}" alt="New season collection" />
+        </div>
+      </div>
+      <div class="col-lg-6 p-0 same-height">
+        <div class="discount__text">
+          <div class="discount__text__title">
+            <span>Just arrived</span>
+            <h2>New Season Collection</h2>
+            <h5>Fresh styles for the whole family</h5>
+          </div>
+          <a href="{% url 'shop_page' %}">Shop now</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+</section>
+<!-- Discount Section End -->
+
+<!-- Services Section Begin -->
+<section class="services spad">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-3 col-md-4 col-sm-6">
+        <div class="services__item">
+          <i class="fa fa-car"></i>
+          <h6>Free Shipping</h6>
+          <p>On 5 or more items, otherwise ₹99</p>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-4 col-sm-6">
+        <div class="services__item">
+          <i class="fa fa-money"></i>
+          <h6>Money Back Guarantee</h6>
+          <p>If goods have problems</p>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-4 col-sm-6">
+        <div class="services__item">
+          <i class="fa fa-support"></i>
+          <h6>Online Support 24/7</h6>
+          <p>Dedicated support</p>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-4 col-sm-6">
+        <div class="services__item">
+          <i class="fa fa-headphones"></i>
+          <h6>Payment Secure</h6>
+          <p>100% secure payment</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Services Section End -->
+
+{% endblock content %}
