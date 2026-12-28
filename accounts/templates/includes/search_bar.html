@@ -1,0 +1,11 @@
+{% load static %}
+<div class="search-form-container">
+  <form method="get" action="{% url 'shop_page' %}" id="search-form" role="search" data-ideas="{% url 'autocomplete_suggestions' %}">
+    <div class="input-container">
+      <input type="text" id="search-input" name="search" value="{{ search_query|default:'' }}" placeholder="Search products..." aria-label="Search products" maxlength="100" autocomplete="off">
+      <button type="submit" class="search-button" aria-label="Search"><i class="fa fa-search"></i></button>
+    </div>
+    <div id="autocomplete-results" style="display:none"></div>
+  </form>
+</div>
+<script src="{% static 'js/saram-search.js' %}" defer></script>

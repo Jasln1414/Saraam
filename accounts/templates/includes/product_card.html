@@ -1,0 +1,27 @@
+{% load color_filters %}{% with price=color.product.offer_price percent=color.product.offer_percent %}
+<article class="pcard{% if not color.is_listed or not color.product.category.is_listed %} sold-out{% endif %}">
+  <div class="pcard-pic">
+    <a href="{% url 'product_detail' color.id %}" aria-label="{{ color.product.name }}">
+      <img src="{{ color.image1.url }}" alt="{{ color.product.name }}">
+      {% if color.image2 %}<img class="second" src="{{ color.image2.url }}" alt="" loading="lazy">{% endif %}
+    </a>
+    {% if not color.is_listed or not color.product.category.is_listed %}<span class="pcard-tag out">Out of stock</span>
+    {% elif percent %}<span class="pcard-tag">{{ percent }}% OFF</span>{% endif %}
+    {% if user.is_authenticated %}
+    <form action="{% url 'wishlist_add' color.id %}" method="post">{% csrf_token %}<button class="pcard-heart" type="submit" aria-label="Add {{ color.product.name }} to wish list"><span class="icon_heart_alt"></span></button></form>
+    {% else %}<a class="pcard-heart" href="{% url 'login' %}" aria-label="Log in to use the wish list"><span class="icon_heart_alt"></span></a>{% endif %}
+  </div>
+  <div class="pcard-text">
+    <p class="pcard-brand">{{ color.product.brand.name|default:"SARAAM" }}</p>
+    <h3><a href="{% url 'product_detail' color.id %}">{{ color.product.name }}</a></h3>
+    <p class="pcard-colour"><i style="background: {{ color.color|color_hex }}"></i>{{ color.color }}</p>
+    <div class="pcard-buy">
+      <p class="pcard-price"><strong>₹{{ price }}</strong>{% if percent %}<del>₹{{ color.product.price }}</del>{% endif %}</p>
+      <button type="button" class="pcard-bag quick-view-btn" data-quick-view aria-label="Quick view of {{ color.product.name }}"
+        data-name="{{ color.product.name }}" data-color="{{ color.color }}" data-image="{{ color.image1.url }}"
+        data-price="{{ price }}" data-old="{% if percent %}{{ color.product.price }}{% endif %}"
+        data-text="{{ color.product.description|truncatechars:180 }}" data-url="{% url 'product_detail' color.id %}" {% if color.is_listed and color.product.category.is_listed %}data-cart="{% url 'add_to_cart' color.id %}"{% endif %}
+        data-sizes="{% for size in color.size.all|dictsort:"id" %}{% if size.quantity and not size.is_deleted %}{{ size.size }}|{% endif %}{% endfor %}"><i class="fa fa-shopping-bag"></i></button>
+    </div>
+  </div>
+</article>{% endwith %}

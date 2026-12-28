@@ -143,6 +143,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
+    "django.contrib.postgres",
     "django.contrib.sites",
 
     "accounts.apps.AccountsConfig",
@@ -184,6 +185,8 @@ SOCIALACCOUNT_PROVIDERS = {
 SOCIALACCOUNT_LOGIN_ON_GET = False
 
 AUTHENTICATION_BACKENDS = (
+    # First, so that it can stop endless password guessing
+    "accounts.login_limit.LoginLimitBackend",
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 )
@@ -191,7 +194,7 @@ AUTHENTICATION_BACKENDS = (
 ACCOUNT_ADAPTER = "accounts.adapters.RegistrationAccountAdapter"
 SOCIALACCOUNT_ADAPTER = "accounts.adapters.RegistrationSocialAccountAdapter"
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
-ACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 SOCIALACCOUNT_EMAIL_VERIFICATION = "mandatory"
 
 LOGIN_REDIRECT_URL = "/"

@@ -1,199 +1,38 @@
 {% extends 'base.html' %}
 {% load paging %}
-
-{% load static %}
-
 {% block content %}
-
-<style>
-    .shop__cart__table {
-        width: 100%;
-        overflow-x: auto;
-    }
-
-    .shop__cart__table table {
-        width: 100%;
-        min-width: 600px;
-        table-layout: auto;
-    }
-
-
-
-    .shop__cart__table th, .shop__cart__table td {
-        padding: 15px;
-        text-align: left;
-    }
-
-    .shop__cart__table tbody tr .cart__product__item {
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-    }
-
-    .shop__cart__table tbody tr .cart__price {
-        font-size: 16px;
-        color: #ca1515;
-        font-weight: 600;
-    }
-
-    .value-button {
-        display: inline-table;
-        margin: 0px;
-        width: 40px;
-        height: 25px;
-        text-align: center;
-        background: #ffffff;
-        -webkit-touch-callout: none;
-        -webkit-user-select: none;
-        -khtml-user-select: none;
-        -moz-user-select: none;
-        -ms-user-select: none;
-        user-select: none;
-    }
-
-    .value-button:hover {
-        cursor: pointer;
-    }
-
-    input#number {
-        text-align: center;
-        border: white;
-        margin: 0px;
-        width: 40px;
-        height: 27px;
-    }
-
-    input[type=number]::-webkit-inner-spin-button,
-    input[type=number]::-webkit-outer-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-    }
-
-    @media (max-width: 768px) {
-        .shop__cart__table th, .shop__cart__table td {
-            font-size: 14px;
-            padding: 10px;
-        }
-
-        .shop__cart__table tbody tr .cart__product__item img {
-            width: 40px;
-            height: 60px;
-        }
-    }
-</style>
-
-<!-- Breadcrumb Begin -->
-<div class="breadcrumb-option">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="breadcrumb__links">
-                    <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
-                    <a href="">Wish List</a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-<!-- Breadcrumb End -->
-
-
-
-
-<!-- Shop Cart Section Begin -->
-<section class="shop-cart spad">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="d-flex justify-content-center ">
-                    <h5><strong>WISH LIST</strong></h5>
-                </div>
-                <hr><br><br>
-                <div class="shop__cart__table">
-                    {% if wished_products %}
-                    <table class="stack-table">
-                        <thead>
-                            <tr>
-                                <th>Sl</th>
-                                <th>Product</th>
-                                <th>Size</th>
-                                <th>Price</th>
-                                <th></th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% paginate wished_products 6 as page %}{% for item in page %}
-                            <tr>
-                                <td class="sl-cell" data-label="Sl">{{ page.start_index|add:forloop.counter0 }}</td>
-                                <td class="cart__product__item" data-label="">
-                                    <img style="width: 50px; height: 70px;" src="{{ item.product.image1.url }}" alt="">
-                                    <div class="cart__product__item__title">
-                                        <h6>{{ item.product.product.name }}</h6>
-                                        <div class="rating">
-                                            <i class="fa fa-star"></i>
-                                            <i class="fa fa-star"></i>
-                                            <i class="fa fa-star"></i>
-                                            <i class="fa fa-star"></i>
-                                            <i class="fa fa-star"></i>
-                                        </div>
-                                    </div>
-                                </td>
-                                <form action="{% url 'add_to_cart' item.product.id %}" method="post" data-add-cart>
-                                    <td data-label="Size">
-                                        <select name="size" id="size_{{ item.id }}">
-                                            {% for size in item.product.size.all|dictsort:"id" %}{% if not size.is_deleted %}
-                                            <option value="{{ size.size }}">{{ size.size }}</option>
-                                            {% endif %}{% endfor %}
-                                        </select>
-                                    </td>
-                                    <td class="cart__price" data-label="Price">₹ {{ item.product.product.offer_price }}</td>
-                                    {% csrf_token %}
-                                    {% if item.product.is_listed %}
-                                    <td class="cart__close" data-label="Add to cart">
-                                        <input value="1" name="quantity" type="hidden">
-                                        <button class="btn" type="submit"><i class="fas fa-cart-plus"></i></button>
-                                    </td>
-                                    {% else %}
-                                    <td data-label=""><h6>The product is out of Stock</h6></td>
-                                    {% endif %}
-                                </form>
-                                <td class="cart__close" data-label="Remove">
-                                    <form action="{% url 'wishlist_del' item.id %}" method="post" data-confirm="It will be taken off your wish list." data-title="Remove this product?" data-yes="Remove">
-                                        {% csrf_token %}
-                                        <button type="submit" class="btn p-0 border-0 bg-transparent">
-                                        <span class="icon_close"></span>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-{% page_links page %}
-                    {% else %}
-                    <div class="d-flex justify-content-center">
-                        <h3>THERE IS NO PRODUCT IN WISH LIST</h3>
-                    </div>
-                    <hr><br><br>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-lg-6 col-md-6 col-sm-6">
-                <div class="cart__btn">
-                    <a href="{% url 'shop_page' %}">Continue Shopping</a>
-                </div>
-            </div>
-            <div class="col-lg-6 col-md-6 col-sm-6">
-                <div class="cart__btn update__btn">
-                    <a href=""><span class="icon_loading"></span> Update Wish List</a>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-<!-- Shop Cart Section End -->
-
+<div class="breadcrumb-option"><div class="container"><div class="breadcrumb__links">
+  <a href="{% url 'index' %}"><i class="fa fa-home"></i> Home</a>
+  <a href="{% url 'wishlist_view' %}">Wish list</a>
+</div></div></div>
+<section class="spad"><div class="container">
+  <h1 class="page-title">My wish list</h1>
+  {% if wished_products %}
+  <div class="wish-grid">
+    {% paginate wished_products 6 as page %}{% for item in page %}
+    <article class="wish-card">
+      <a href="{% url 'product_detail' item.product.id %}"><img src="{{ item.product.image1.url }}" alt="{{ item.product.product.name }}"></a>
+      <div class="wish-text">
+        <p class="pcard-brand">{{ item.product.product.brand.name|default:"SARAAM" }}</p>
+        <h3><a href="{% url 'product_detail' item.product.id %}">{{ item.product.product.name }}</a></h3>
+        <p class="pcard-price"><strong>₹{{ item.product.product.offer_price }}</strong></p>
+        {% if item.product.is_listed %}
+        <form action="{% url 'add_to_cart' item.product.id %}" method="post" data-add-cart>{% csrf_token %}
+          <input type="hidden" name="quantity" value="1">
+          <select name="size" aria-label="Size">{% for size in item.product.size.all|dictsort:"id" %}{% if size.quantity and not size.is_deleted %}<option value="{{ size.size }}">Size {{ size.size }}</option>{% endif %}{% endfor %}</select>
+          <button class="btn btn-saram" type="submit">Add to cart</button>
+        </form>
+        {% else %}<span class="status-badge is-bad">Out of stock</span>{% endif %}
+      </div>
+      <form class="wish-remove" action="{% url 'wishlist_del' item.id %}" method="post" data-confirm="It will be taken off your wish list." data-title="Remove this product?" data-yes="Remove">{% csrf_token %}
+        <button type="submit" class="cart-remove" aria-label="Remove {{ item.product.product.name }}">&times;</button></form>
+    </article>
+    {% endfor %}
+  </div>
+  {% page_links page %}
+  <a class="btn btn-saram-outline" href="{% url 'shop_page' %}">Keep shopping</a>
+  {% else %}
+  <div class="account-card cart-empty"><span class="icon_heart_alt"></span><h2>Your wish list is empty</h2><p>Press the heart on a product to save it here.</p><a class="btn btn-saram" href="{% url 'shop_page' %}">Shop now</a></div>
+  {% endif %}
+</div></section>
 {% endblock content %}

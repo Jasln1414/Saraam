@@ -27,8 +27,8 @@
               <input class="form-control" id="info-last" type="text" name="last_name" value="{{ customer.user.last_name }}" maxlength="150" autocomplete="family-name" required>
             </div>
             <div class="form-group col-sm-6">
-              <label for="info-email">Email <span>*</span></label>
-              <input class="form-control" id="info-email" type="email" name="email" value="{{ customer.user.email }}" maxlength="254" autocomplete="email" required>
+              <label for="info-email">Email</label>
+              <input class="form-control" id="info-email" type="email" value="{{ customer.user.email }}" readonly aria-describedby="email-note"><small id="email-note">Your email was verified and cannot be changed here.</small>
             </div>
             <div class="form-group col-sm-6">
               <label for="info-mobile">Mobile number <span>*</span></label>

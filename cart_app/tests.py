@@ -1121,6 +1121,67 @@ class RazorpayPaymentFlowTests(SimpleTestCase):
         self.assertEqual(wallet.balance, 801)
 
 
+class StripePageLookTests(SimpleTestCase):
+    def setUp(self):
+        photo = SimpleNamespace(url="/media/dress.jpg")
+        self.item = SimpleNamespace(
+            product=SimpleNamespace(product=SimpleNamespace(name="Coral Dress"), image1=photo),
+            product_size="M", quantity=2,
+        )
+
+    def start(self, popup):
+        """Start a payment with a pretend Stripe, and return what was sent to it."""
+        sessions = Mock()
+        sessions.create.return_value = SimpleNamespace(id="cs_1", url="u", client_secret="s")
+        order = Mock(pk=7)
+        customer = SimpleNamespace(user=SimpleNamespace(email="a@example.com"))
+        with (
+            patch("cart_app.views._stripe_sessions", return_value=sessions),
+            patch("cart_app.views.Payment.objects.create"),
+            patch("cart_app.views.Order.objects.create", return_value=order),
+            patch("cart_app.views.OrderItem.objects.create"),
+            patch("cart_app.views._save_shipping_address"),
+        ):
+            _, cancel = cart_views._start_stripe_payment(
+                RequestFactory().get("/"), customer, Mock(), [], "Stripe INR",
+                500, 99, 599, "ABC", None, 0, popup=popup,
+            )
+        self.assertEqual(cancel, "/payment/stripe/cancel/7/")
+        self.assertEqual(order.payment_transaction_id, "cs_1")
+        return sessions.create.call_args.kwargs["params"]
+
+    def test_popup_payment_stays_on_our_page(self):
+        params = self.start(popup=True)
+        self.assertEqual(params["ui_mode"], "elements")
+        self.assertIn("/payment/stripe/success/", params["return_url"])
+        self.assertEqual(params["line_items"][0]["price_data"]["unit_amount"], 59900)
+        # Stripe refuses these together with the pop-up
+        for name in ("success_url", "cancel_url", "branding_settings", "custom_text"):
+            self.assertNotIn(name, params)
+
+    def test_full_page_is_the_backup(self):
+        params = self.start(popup=False)
+        self.assertNotIn("ui_mode", params)
+        self.assertEqual(params["branding_settings"]["display_name"], "SARAAM")
+        self.assertIn("/payment/stripe/cancel/7/", params["cancel_url"])
+
+    def line(self, items, **extra):
+        return cart_views._stripe_order_line(RequestFactory().get("/", **extra), "ABC", items)
+
+    def test_page_shows_what_is_in_the_order(self):
+        line = self.line([self.item])
+        self.assertEqual(line["name"], "SARAAM order ABC")
+        self.assertEqual(line["description"], "Coral Dress (M) x 2")
+
+    def test_long_orders_are_shortened(self):
+        self.assertEqual(len(self.line([self.item] * 60)["description"]), 300)
+
+    def test_photos_are_sent_only_from_the_https_shop(self):
+        self.assertNotIn("images", self.line([self.item]))
+        line = self.line([self.item] * 9, secure=True)
+        self.assertEqual(line["images"], ["https://testserver/media/dress.jpg"] * 8)
+
+
 @override_settings(USD_INR_RATE=Decimal("90"), STRIPE_WEBHOOK_SECRET="whsec_test")
 class StripePaymentTests(SimpleTestCase):
     def setUp(self):

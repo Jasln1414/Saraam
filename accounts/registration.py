@@ -26,6 +26,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from allauth.account.models import EmailAddress
 
+from accounts.login_limit import LOCKED_MESSAGE, is_locked
 from accounts.models import Customer, PendingRegistration, User_profile
 from cart_app.models import Wallet
 from accounts.verification import is_email_verified_user
@@ -644,6 +645,9 @@ def log_in(request):
         if user is not None and is_email_verified_user(user):
             auth_login(request, user)
             return redirect("index")
-        messages.error(request, "The username or password is incorrect.")
+        if is_locked(request, username):
+            messages.error(request, LOCKED_MESSAGE)
+        else:
+            messages.error(request, "The username or password is incorrect.")
         return redirect("login")
     return render(request, "log.html")

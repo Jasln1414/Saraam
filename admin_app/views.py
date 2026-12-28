@@ -14,8 +14,10 @@ from django.shortcuts import get_object_or_404
 from .models import *
 from django.urls import reverse
 from cart_app.models import *
+from accounts.login_limit import LOCKED_MESSAGE, is_locked
 from datetime import datetime, timedelta
 from decimal import Decimal
+from urllib.parse import urlencode
 from xml.sax.saxutils import escape
 from django.core.exceptions import ObjectDoesNotExist
 from django.http import JsonResponse
@@ -68,6 +70,8 @@ def admin_login(request):
             if sp_user is not None and sp_user.is_superuser:
                 login(request, sp_user)
                 return redirect("dashboard")
+            elif is_locked(request, username):
+                messages.error(request, LOCKED_MESSAGE)
             else:
                 messages.error(request, "Sorry, only admins are allowed.")
         return render(request, "login.html")
@@ -322,14 +326,14 @@ def _save_category(request, category=None):
         image = request.FILES.get("image")
         if not error and not image and not category:
             error = "Please choose a photo."
-        if not error and image and not is_valid_image(image):
-            error = "The photo must be a picture file, such as JPG or PNG."
+        if not error and image:
+            problem = photo_problem(image)
+            error = f"Category photo: {problem}" if problem else ""
         if not error:
             word = "updated" if category else "added"
             category = category or Category()
             category.name, category.description = name, description
             if image:
-                image.seek(0)
                 category.cat_image = image
             category.save()
             messages.success(request, f"Category {word} successfully.")
@@ -422,17 +426,33 @@ def product(request):
         return redirect("admin_login")
 
 
-def is_valid_image(file):
-    # Check if the file is an image
-    if not isinstance(file, UploadedFile):
-        return False
+PHOTO_ENDINGS = (".jpg", ".jpeg", ".png", ".webp")
+PHOTO_MAX_BYTES = 5 * 1024 * 1024
+PHOTO_MIN_SIDE = 300
+PHOTO_MAX_PIXELS = 50_000_000
 
+
+def photo_problem(file):
+    """Say what is wrong with an uploaded photo, or return "" when it is fine."""
+    if not isinstance(file, UploadedFile) or not file.name.lower().endswith(PHOTO_ENDINGS):
+        return "please choose a JPG, PNG or WEBP picture."
+    if file.size > PHOTO_MAX_BYTES:
+        return "the picture must be 5 MB or smaller."
     try:
-
-        Image.open(file)
-        return True
-    except Exception as e:
-        return False
+        file.seek(0)
+        picture = Image.open(file, formats=("JPEG", "PNG", "WEBP"))
+        width, height = picture.size
+        if min(width, height) < PHOTO_MIN_SIDE:
+            return f"the picture is too small. It must be at least {PHOTO_MIN_SIDE} x {PHOTO_MIN_SIDE} pixels."
+        if width * height > PHOTO_MAX_PIXELS:
+            return "the picture has too many pixels. Please choose a smaller one."
+        # Opening reads only the start of the file; loading finds damaged pictures
+        picture.load()
+    except Exception:
+        return "this file is damaged or is not a picture."
+    finally:
+        file.seek(0)
+    return ""
 
 
 @never_cache
@@ -528,13 +548,14 @@ def edit_product(request, product_id):
             image3 = request.FILES.get("image3")
             image4 = request.FILES.get("image4")
             for image_name, image in (
-                ("Image 1", image1),
-                ("Image 2", image2),
-                ("Image 3", image3),
-                ("Image 4", image4),
+                ("Photo 1", image1),
+                ("Photo 2", image2),
+                ("Photo 3", image3),
+                ("Photo 4", image4),
             ):
-                if image and not is_valid_image(image):
-                    form.add_error(None, f"{image_name} must be a valid image file.")
+                problem = photo_problem(image) if image else ""
+                if problem:
+                    form.add_error(None, f"{image_name}: {problem}")
                     return render_edit_form()
 
             expiry_at = None
@@ -754,16 +775,22 @@ def product_image(request):
                 if not color.replace(" ", "").isalpha():
                     messages.error(request, "Color must contain only letters.")
                     return redirect("product_image")
-                if not all(
-                    [is_valid_image(img) for img in [image1, image2, image3, image4]]
-                ):
-                    messages.error(request, "All images must be valid image files.")
-                    return redirect("product_image")
+                for number, image in enumerate((image1, image2, image3, image4), 1):
+                    problem = photo_problem(image)
+                    if problem:
+                        messages.error(request, f"Photo {number}: {problem}")
+                        # Keep the product and colour that were already filled in
+                        return redirect(
+                            f"{reverse('product_image')}?{urlencode({'product': product_id, 'color': color})}"
+                        )
 
                 product = get_object_or_404(Product, id=product_id)
                 if not all([product_id, color]):
                     messages.error(request, "Product and color are required.")
                     return redirect("product_image")
+                if ProductColorImage.objects.filter(product=product, color__iexact=color, is_deleted=False).exists():
+                    messages.error(request, f"{product.name} already has the colour {color}.")
+                    return redirect(f"{reverse('product_image')}?product={product.pk}")
                 create_product = ProductColorImage.objects.create(
                     product=product,
                     color=color,
@@ -805,11 +832,6 @@ def product_size(request):
                 # Fetch the ProductColorImage object or return a 404 error if not found
                 product_color = get_object_or_404(ProductColorImage, id=product_color_id)
 
-                # Check if the size already exists for the selected product color
-                if ProductSize.objects.filter(productcolor=product_color, size=size).exists():
-                    messages.error(request, "This size already exists for the selected product color.")
-                    return redirect("product_size")
-
                 # Ensure all fields are provided
                 if not all([product_color_id, size, quantity]):
                     messages.error(request, "All fields are required.")
@@ -834,6 +856,11 @@ def product_size(request):
                 if not size.strip():
                     messages.error(request, "Size cannot be empty.")
                     return redirect("product_size")
+
+                # "m" and "M" are the same size
+                if ProductSize.objects.filter(productcolor=product_color, size__iexact=size).exists():
+                    messages.error(request, "This size already exists for the selected product color.")
+                    return redirect(f"{reverse('product_size')}?color={product_color.pk}")
 
                 # Create a new ProductSize object
                 new_product_size = ProductSize.objects.create(
@@ -945,7 +972,7 @@ def product_is_listed(request, product_id):
     if not request.user.is_authenticated or not request.user.is_superuser:
         messages.error(request, "Only admins are allowed.")
         return redirect("admin_login")
-    product_color = ProductColorImage.objects.get(id=product_id)
+    product_color = get_object_or_404(ProductColorImage, id=product_id)
     product_color.is_listed = True
     product_color.save()
     page = request.GET.get("page", 1)
@@ -958,7 +985,7 @@ def product_is_unlisted(request, product_id):
     if not request.user.is_authenticated or not request.user.is_superuser:
         messages.error(request, "Only admins are allowed.")
         return redirect("admin_login")
-    product_color = ProductColorImage.objects.get(id=product_id)
+    product_color = get_object_or_404(ProductColorImage, id=product_id)
     product_color.is_listed = False
     product_color.save()
     page = request.GET.get("page", 1)
@@ -1118,6 +1145,9 @@ def update_status(request):
     )
 
 def category_offer(request):
+    if not request.user.is_superuser:
+        messages.error(request, "Only admins are allowed.")
+        return redirect("admin_login")
     if request.user.is_superuser:
         category_off = CategoryOffer.objects.filter(
             category__is_listed=True, category__is_deleted=False
@@ -1130,6 +1160,9 @@ def category_offer(request):
 
 
 def add_category_offer(request):
+    if not request.user.is_superuser:
+        messages.error(request, "Only admins are allowed.")
+        return redirect("admin_login")
     # Check if the user is a superuser (admin)
     if request.user.is_superuser:
         # Initialize the form for adding a category offer
@@ -1424,7 +1457,7 @@ def return_order(request, return_id):
         except OrderItem.DoesNotExist:
             print("Order item does not exist.")
             messages.error(request, "Order item does not exist.")
-            return redirect("admin_order")
+            return redirect("order")
     else:
         print("User is not superuser")
         return redirect("admin_login")
@@ -1491,7 +1524,7 @@ def del_coupon(request, coupon_id):
     if not request.user.is_authenticated or not request.user.is_superuser:
         messages.error(request, "You do not have permission to access this page.")
         return redirect("admin_login")
-    coupon = Coupon.objects.get(id=coupon_id)
+    coupon = get_object_or_404(Coupon, id=coupon_id)
     coupon.delete()
     messages.success(request, "The coupon has been deleted Successfully.")
     return redirect("admin_coupon")

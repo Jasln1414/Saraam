@@ -103,6 +103,13 @@ class Order(models.Model):
     coupon_discount_percentage = models.PositiveBigIntegerField(blank=True, null=True)
     discounted_price = models.PositiveBigIntegerField(blank=True, default=0, null=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["payment_transaction_id"], name="order_payment_idx"),
+            models.Index(fields=["customer", "coupon_name"], name="order_customer_coupon_idx"),
+            models.Index(fields=["created_at"], name="order_created_idx"),
+        ]
+
     def __str__(self) -> str:
         return f"Order ID: {self.id}, Tracking ID: {self.tracking_id}, Customer: {self.customer}"
 
@@ -159,6 +166,13 @@ class OrderItem(models.Model):
     return_condition = models.CharField(max_length=10, choices=CONDITION_CHOICES, blank=True, null=True)
     RETURN_DAYS = 7
     is_refunded = models.BooleanField(default=False)  # New field for refunded status
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["status", "created_at"], name="orderitem_status_created_idx"),
+            models.Index(fields=["created_at"], name="orderitem_created_idx"),
+        ]
+
     def __str__(self):
         return f"{self.product.product.name} - {self.size} - (Quantity: {self.qty}, Status: {self.status})"
 

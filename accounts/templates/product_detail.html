@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static paging %}
+{% load static paging color_filters %}
 {% block page_class %}{{ products_color.product.category.name|page_tone }}{% endblock %}
 {% block content %}
 <div class="breadcrumb-option"><div class="container"><div class="breadcrumb__links">
@@ -25,7 +25,7 @@
       <p class="pd-price">{% if product.offer_price and product.offer_price < product.price %}₹{{ product.offer_price }} <del>₹{{ product.price }}</del>{% else %}₹{{ product.price }}{% endif %}
         {% if product.percentage and product.percentage > 0 %}<span class="status-badge is-good">{% if product.category.categoryoffer.discount_percentage > product.percentage %}{{ product.category.categoryoffer.discount_percentage }}{% else %}{{ product.percentage }}{% endif %}% off</span>{% endif %}</p>
       <h6>Colour</h6>
-      <div class="pd-colors">{% for color in product_colors %}<a href="{% url 'product_detail' color.id %}" title="{{ color.color }}" aria-label="{{ color.color }}" class="{% if color.id == products_color.id %}active{% endif %}" style="background-color: {{ color.color }}"></a>{% endfor %}</div>
+      <div class="pd-colors">{% for color in product_colors %}<a href="{% url 'product_detail' color.id %}" title="{{ color.color }}" aria-label="{{ color.color }}" class="{% if color.id == products_color.id %}active{% endif %}" style="background: {{ color.color|color_hex }}"></a>{% endfor %}</div>
       {% if products_color.is_listed and product.category.is_listed %}
       <form method="post" action="{% url 'add_to_cart' products_color.id %}" id="pdForm" data-add-cart>
         {% csrf_token %}
@@ -48,10 +48,11 @@
   {% if related_product %}
   <h2 class="page-title related">You may also like</h2>
   <div class="row">
-    {% for rp in related_product|slice:":4" %}
-    <div class="col-lg-3 col-6"><a class="pd-related" href="{% url 'product_detail' rp.id %}"><img src="{{ rp.image1.url }}" alt=""><strong>{{ rp.product.name }}</strong><span>₹{% if rp.product.offer_price and rp.product.offer_price < rp.product.price %}{{ rp.product.offer_price }}{% else %}{{ rp.product.price }}{% endif %}</span></a></div>
+    {% for color in related_product|slice:":4" %}
+    <div class="col-lg-3 col-6">{% include "includes/product_card.html" %}</div>
     {% endfor %}
   </div>
   {% endif %}
 </div></section>
+{% include "includes/quick_view.html" %}
 {% endblock %}

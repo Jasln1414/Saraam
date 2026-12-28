@@ -4,8 +4,8 @@ SARAAM is an online fashion shop built with Django and PostgreSQL. Customers can
 
 **In short**
 
-- **Shop:** women, men, baby, accessories and watches, with search, filters, wish list and cart
-- **Payments:** cash on delivery, Stripe card payments (₹ and US$) and a shop wallet
+- **Shop:** women, men, baby, accessories and watches, with smart search, filters, wish list and cart
+- **Payments:** cash on delivery, card payments in a small Stripe pop-up (₹ and US$) and a shop wallet
 - **After buying:** order tracking, cancellations, returns, refunds and PDF invoices
 - **Admin:** dashboard, products, brands, categories, offers, coupons, customers and sales reports
 - **Built with:** Python, Django, PostgreSQL, Bootstrap, jQuery and Stripe
@@ -16,7 +16,7 @@ SARAAM is an online fashion shop built with Django and PostgreSQL. Customers can
 
 [![Watch the SARAAM demo video](docs/saram-demo.gif)](https://cdn.jsdelivr.net/gh/Jasln1414/Saraam@main/docs/saram-demo.mp4)
 
-**[▶ Watch the demo video](https://cdn.jsdelivr.net/gh/Jasln1414/Saraam@main/docs/saram-demo.mp4)** (2 minutes 38 seconds, Full HD, plays in the browser). It shows shopping, the cart, a coupon, an order, tracking, and the shop owner adding a category, brand, product, offer and coupon. The names, orders and sales in it are made up.
+**[▶ Watch the demo video](https://cdn.jsdelivr.net/gh/Jasln1414/Saraam@main/docs/saram-demo.mp4)** (3 minutes 9 seconds, Full HD, plays in the browser). It shows the home page search, product cards, wish list, quick view, cart, a coupon, a test card payment, order tracking, and the shop owner's dashboard, new product, returns, order status and sales report. The names, orders and sales in it are made up.
 
 Project address: https://github.com/Jasln1414/Saraam
 
@@ -46,7 +46,10 @@ Project address: https://github.com/Jasln1414/Saraam
 - Shop by section: Women, Men, Baby and Accessories (with watches), each with its own colour
 - Quick view: see a product, choose a size and add it to the cart without leaving the page
 - Sizes for clothes, babies, watches (mm) and chains (inch)
-- Search by name, description or brand, and filter by category, brand, size and colour
+- Search bar on the home and shop pages, with ideas while typing
+- Smart search in names, brands, categories, colours and descriptions. It understands spelling mistakes ("neklace" finds necklaces) and shows the best match first
+- Filter by category, brand, size and colour, and sort by price, name or newest
+- Save products to the wish list from any product card
 - Product page with several photos, zoom, sizes and stock
 - Cart with live totals and a free delivery bar, wish list and coupons
 - Saved delivery addresses
@@ -73,7 +76,10 @@ Project address: https://github.com/Jasln1414/Saraam
 ### Design
 
 - Works on phones, tablets and computers
-- White shop pages with a coloured strip for each section, and product cards of equal size
+- Modern product cards with the real discount, a wish list button, the colour, the price and a cart button
+- Gradient design, with its own colours for Women, Men, Baby and Accessories
+- "Shop by category" picture cards on the home page
+- Admin dashboard and lists in the same style
 - A pop-up with the cart total after adding a product
 - SweetAlert pop-ups for messages, and a question before deleting, removing, ordering or logging out
 
@@ -82,11 +88,12 @@ Project address: https://github.com/Jasln1414/Saraam
 | Part | Used |
 |---|---|
 | Language | Python 3.14 |
-| Framework | Django 5.1.1 |
+| Framework | Django 5.2 (long-term support) |
 | Database | PostgreSQL (developed on version 19) |
 | Sign-in | Django accounts, django-allauth (Google) |
-| Payments | Stripe Checkout |
+| Payments | Stripe (a small card pop-up on the checkout page) |
 | Pages | Django templates, Bootstrap 4 (shop), Bootstrap 5 (admin), jQuery |
+| Search | PostgreSQL with `pg_trgm`, no extra search server |
 | Pop-ups | SweetAlert 2.1.2 |
 | Files | ReportLab (PDF), XlsxWriter (Excel), Pillow (images) |
 
@@ -262,6 +269,11 @@ The tests use a temporary database, so your shop data is not touched. Your Postg
 
 ## Security
 
+- **Passwords:** easy passwords are refused. After 10 wrong tries, a username is blocked for 15 minutes on that connection.
+- **No duplicates:** one account per email address and phone number. The same address, colour, size, SKU, brand, category or coupon code is not added twice.
+- **Photos:** only JPG, PNG or WEBP, up to 5 MB and at least 300 x 300 pixels. Damaged and fake picture files are refused.
+- **Private pages:** customers cannot open each other's orders, invoices or addresses, and only admins can open the admin area.
+- **Speed:** the database has indexes for product lists, sizes, payments, coupons and sales reports.
 - Never upload `.env`, database backups or customer data.
 - If a key is ever shared by mistake, replace it straight away.
 

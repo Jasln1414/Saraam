@@ -1,0 +1,38 @@
+{% load static %}
+<!-- Card payment: a small pop-up. The card boxes belong to Stripe, so card numbers never reach this shop. -->
+<div class="modal fade pay-modal" id="payModal" tabindex="-1" role="dialog" aria-labelledby="payTitle" aria-hidden="true" data-backdrop="static" data-keyboard="false">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="payTitle"><i class="fa fa-lock"></i> Pay by card</h5>
+        <button type="button" class="close" data-pay-close aria-label="Cancel payment"><span aria-hidden="true">&times;</span></button>
+      </div>
+      <div class="pay-body">
+        <div class="pay-items">
+          <h6>Your items</h6>
+          <div class="pay-list">
+            {% for item in cartitems %}
+            <div class="pay-item"><img src="{{ item.product.image1.url }}" alt="{{ item.product.product.name }}">
+              <div><strong>{{ item.product.product.name }}</strong><span>{{ item.product.color }} · Size {{ item.product_size }} · Qty {{ item.quantity }}</span><b>₹{{ item.total_price }}</b></div></div>
+            {% endfor %}
+          </div>
+          <dl>
+            <dt>Subtotal</dt><dd>₹{{ sub_total }}</dd>
+            {% if discount_amount %}<dt>Discount</dt><dd>−₹{{ discount_amount }}</dd>{% endif %}
+            <dt>Shipping</dt><dd>₹{{ shipping_fee }}</dd>
+            <dt class="grand">Total</dt><dd class="grand">₹{{ total }}</dd>
+          </dl>
+        </div>
+        <form id="payForm" class="pay-card">
+          <div class="pay-loading" data-pay-loading><i class="fa fa-spinner fa-spin"></i> Opening secure payment</div>
+          <div id="payElement"></div>
+          <p class="pay-error" data-pay-error role="alert"></p>
+          <button type="submit" class="btn btn-saram btn-block" disabled>Pay</button>
+          <p class="pay-safe"><i class="fa fa-lock"></i> Secure payment by Stripe <span class="card-logos"><img src="{% static 'img/payment/payment-2.png' %}" alt="Visa"><img src="{% static 'img/payment/payment-1.png' %}" alt="Mastercard"></span></p>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://js.stripe.com/endive/stripe.js" async></script>
+<script src="{% static 'js/saram-pay.js' %}?v=1"></script>

@@ -9,3 +9,8 @@
 .swal-button--cancel { background: #fff; color: #9327b0; }
 .swal-button--cancel:not([disabled]):hover { background: #f8ecfb; }
 .swal-modal { border-top: 7px solid #b83c68; }
+/* Same gradient as the shop buttons */
+.swal-button:not(.swal-button--cancel) { border: 0; border-radius: 12px; background: linear-gradient(115deg, #4a0a35, #8c1f48 60%, #c24d78); }
+.swal-button:not(.swal-button--cancel):not([disabled]):hover { background: #8c1f48; }
+.swal-button--cancel { border: 1.5px solid #c24d78; border-radius: 12px; color: #8c1f48; }
+.swal-button--cancel:not([disabled]):hover { background: #fbe6ee; }

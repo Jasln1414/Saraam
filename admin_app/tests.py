@@ -1,8 +1,11 @@
 from datetime import date
 from decimal import Decimal
+from io import BytesIO
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
 
+from PIL import Image
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError
 from django.http import HttpResponse
@@ -13,8 +16,9 @@ from django.middleware.csrf import CsrfViewMiddleware, RejectRequest
 
 from admin_app.admin import ProductAdminForm
 from admin_app.forms import ProductCreateForm, ProductEditForm, ProductSKUForm
-from admin_app.models import Category, Product, ProductColorImage
+from admin_app.models import Brand, Category, Product, ProductColorImage
 from admin_app.views import (
+    photo_problem,
     add_product,
     admin_logout,
     block_user,
@@ -724,7 +728,7 @@ class ProductEditSafetyTests(SimpleTestCase):
             patch("admin_app.views.ProductSize.objects") as sizes,
             patch("admin_app.views.Brand.objects") as brands,
             patch("admin_app.views.transaction.atomic") as atomic,
-            patch("admin_app.views.is_valid_image", return_value=True),
+            patch("admin_app.views.photo_problem", return_value=""),
             patch("admin_app.views.messages.success") as success_message,
             patch("admin_app.views.messages.error") as error_message,
         ):
@@ -1163,6 +1167,54 @@ class AdminCSRFTests(TestCase):
         middleware = CsrfViewMiddleware(lambda req: HttpResponse(status=302))
         with self.assertRaises(RejectRequest):
             middleware._check_token(request)
+
+
+class PhotoUploadTests(TestCase):
+    def photo(self, name="dress.jpg", size=(400, 500), kind="JPEG"):
+        data = BytesIO()
+        Image.new("RGB", size, "pink").save(data, kind)
+        return SimpleUploadedFile(name, data.getvalue(), content_type="image/jpeg")
+
+    def test_good_photos_are_accepted_and_can_be_saved_afterwards(self):
+        for name, kind in (("a.jpg", "JPEG"), ("a.JPEG", "JPEG"), ("a.png", "PNG"), ("a.webp", "WEBP")):
+            photo = self.photo(name, kind=kind)
+            self.assertEqual(photo_problem(photo), "", name)
+            self.assertEqual(photo.tell(), 0)
+
+    def test_bad_photos_are_refused_with_the_reason(self):
+        whole = self.photo().read()
+        noise = Image.effect_noise((600, 600), 90)
+        data = BytesIO()
+        noise.save(data, "JPEG")
+        cases = (
+            (SimpleUploadedFile("notes.pdf", b"%PDF-1.4"), "JPG, PNG or WEBP"),
+            (SimpleUploadedFile("page.html", whole), "JPG, PNG or WEBP"),
+            (SimpleUploadedFile("fake.jpg", b"only text"), "damaged"),
+            (SimpleUploadedFile("half.jpg", data.getvalue()[: len(data.getvalue()) // 2]), "damaged"),
+            (self.photo("old.jpg", kind="GIF"), "damaged"),
+            (SimpleUploadedFile("big.jpg", whole + b"0" * (5 * 1024 * 1024)), "5 MB"),
+            (self.photo(size=(299, 800)), "too small"),
+        )
+        for photo, reason in cases:
+            self.assertIn(reason, photo_problem(photo), photo.name)
+
+    def test_add_photos_page_refuses_a_bad_photo_and_keeps_the_colour(self):
+        self.client.force_login(User.objects.create_superuser("boss", "boss@example.com", "pw-Boss-1"))
+        product = Product.objects.create(
+            name="Red Dress", description="Soft cotton dress", price=500, sku="RED-1",
+            category=Category.objects.create(name="Women"), brand=Brand.objects.create(name="B"),
+        )
+        data = {"product": product.pk, "color": "Light Blue"}
+        data.update({f"image{n}": self.photo() for n in (1, 2, 4)})
+        data["image3"] = SimpleUploadedFile("fake.jpg", b"only text")
+        page = self.client.post(reverse("product_image"), data, follow=True)
+        self.assertContains(page, "Photo 3: this file is damaged")
+        self.assertContains(page, 'value="Light Blue"')
+        self.assertFalse(ProductColorImage.objects.exists())
+        with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
+            data.update({f"image{n}": self.photo() for n in range(1, 5)})
+            self.client.post(reverse("product_image"), data)
+            self.assertEqual(ProductColorImage.objects.get().color, "Light Blue")
 
 
 class CancelAndCashLimitTests(TestCase):

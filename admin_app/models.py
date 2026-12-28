@@ -2,6 +2,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
+from django.contrib.postgres.indexes import GinIndex
 from django.db.models.functions import Lower
 from django.dispatch import receiver
 from django.db.models.signals import post_save
@@ -241,6 +242,11 @@ class Product(models.Model):
                 name="product_sku_ci_uniq",
             ),
         ]
+        indexes = [
+            models.Index(fields=["is_deleted", "is_listed", "created_at"], name="product_shown_created_idx"),
+            # Finds a few letters anywhere in the name without reading every product
+            GinIndex(fields=["name"], opclasses=["gin_trgm_ops"], name="product_name_trgm_idx"),
+        ]
 
     def clean(self):
         super().clean()
@@ -266,21 +272,17 @@ class Product(models.Model):
         super().save(*args, **kwargs)
 
     @property
-    def offer_price(self):
+    def offer_percent(self):
+        """The discount in use today: the product's own, or its category's if that is bigger."""
+        today = timezone.now().date()
         category_offer = CategoryOffer.objects.filter(
-            category=self.category,
-            is_active=True,
-            start_date__lte=timezone.now().date(),
-            end_date__gte=timezone.now().date()
+            category=self.category, is_active=True, start_date__lte=today, end_date__gte=today
         ).first()
+        return max(self.percentage, category_offer.discount_percentage if category_offer else 0)
 
-        if category_offer and category_offer.discount_percentage > self.percentage:
-            offer_percentage = category_offer.discount_percentage
-        else:
-            offer_percentage = self.percentage
-
-        offer_price = self.price - (offer_percentage * self.price / 100)
-        return round(offer_price, 2)
+    @property
+    def offer_price(self):
+        return round(self.price - (self.offer_percent * self.price / 100), 2)
 
 
 class ProductColorImage(models.Model):
@@ -320,6 +322,9 @@ class ProductSize(models.Model):
                 condition=Q(sku__isnull=False) & ~Q(sku=""),
                 name="product_size_sku_ci_uniq",
             ),
+        ]
+        indexes = [
+            models.Index(fields=["productcolor", "size"], name="product_size_lookup_idx"),
         ]
 
     def save(self, *args, **kwargs):

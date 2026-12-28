@@ -26,17 +26,17 @@ from django.views.decorators.http import require_http_methods, require_POST
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import check_password
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth import logout
+from django.contrib.auth import logout, update_session_auth_hash
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.shortcuts import render, get_object_or_404
 from admin_app.models import ProductColorImage
 from cart_app.models import  User_Cart, CartItem
-from django.db.models import F, DecimalField, ExpressionWrapper, Q
+from django.db.models import Case, DecimalField, ExpressionWrapper, F, IntegerField, Q, When
 from django.urls import reverse
+from .search import search_product_ids
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse
 from django.template.loader import render_to_string
-import pdfkit
 
 # Import your models
 from cart_app.models import OrderItem, Customer, ProductColorImage  # Update model imports as needed
@@ -443,6 +443,17 @@ def clothes_first(products):
     return [product for _, product in sorted(ranked, key=lambda pair: pair[0])]
 
 
+def section_cards(products):
+    """A photo and the number of styles for each shop section that has products."""
+    cards = []
+    for section, names in SHOP_SECTIONS.items():
+        names = {name.lower() for name in names}
+        found = [p for p in products if p.product.category.name.strip().lower() in names]
+        if found:
+            cards.append({"key": section, "photo": found[0].image1.url, "count": len(found)})
+    return cards
+
+
 @never_cache
 def index(request):
     # Everyone sees the products, clothes first and newest first, whether logged in or not
@@ -451,10 +462,11 @@ def index(request):
         .select_related("product__category", "product__brand")
         .order_by("-id")
     )
+    products = clothes_first(products_color)
     return render(
         request,
         "index.html",
-        {"products_color": clothes_first(products_color), "filters": filter_choices()},
+        {"products_color": products, "filters": filter_choices(), "sections": section_cards(products)},
     )
 
 
@@ -535,15 +547,20 @@ def autocomplete_suggestions(request):
     
     if query:
         # Get product suggestions
-        products = Product.objects.filter(name__icontains=query)[:3]
+        found_ids = search_product_ids(query)
+        shown = Product.objects.filter(
+            pk__in=found_ids, is_deleted=False, is_listed=True,
+            color_image__is_deleted=False, color_image__is_listed=True,
+        ).distinct().in_bulk()
+        products = [shown[pk] for pk in found_ids if pk in shown][:3]
         suggestions['products'] = [{'id': product.id, 'name': product.name} for product in products]
         
         # Get brand suggestions
-        brands = Brand.objects.filter(name__icontains=query)[:3]
+        brands = Brand.objects.filter(name__icontains=query, is_deleted=False, is_listed=True)[:3]
         suggestions['brands'] = [{'id': brand.id, 'name': brand.name} for brand in brands]
         
         # Get category suggestions
-        categories = Category.objects.filter(name__icontains=query)[:3]
+        categories = Category.objects.filter(name__icontains=query, is_deleted=False, is_listed=True)[:3]
         suggestions['categories'] = [{'id': category.id, 'name': category.name} for category in categories]
     
     return JsonResponse(suggestions)
@@ -568,7 +585,7 @@ def shop_page(request):
     search_query = request.GET.get("search", "")
     min_price = request.GET.get("min_price")
     max_price = request.GET.get("max_price")
-    ordering = request.GET.get("ordering") or "name"
+    ordering = request.GET.get("ordering") or ("best" if search_query.strip() else "name")
     # A dropdown left on "All" sends an empty value, which means no filter
     selected_category_ids = [value for value in request.GET.getlist("category") if value.isdecimal()]
     selected_brand_ids = [value for value in request.GET.getlist("brand") if value.isdecimal()]
@@ -580,13 +597,10 @@ def shop_page(request):
         Q(product__category__is_deleted=False) & Q(is_deleted=False)
     )
 
-    # Apply search query to filter by product name or description
-    if search_query:
-        products_color = products_color.filter(
-            Q(product__name__icontains=search_query) |
-            Q(product__description__icontains=search_query) |
-            Q(product__brand__name__icontains=search_query)
-        )
+    # Search in names, brands, categories, colours and descriptions, also with spelling mistakes
+    found_ids = search_product_ids(search_query) if search_query.strip() else None
+    if found_ids is not None:
+        products_color = products_color.filter(product_id__in=found_ids)
 
     # Apply price range filters if provided
     if min_price:
@@ -642,7 +656,10 @@ def shop_page(request):
         products_color = products_color.filter(id__in=in_stock.values("productcolor_id"))
 
     # Apply ordering
-    if ordering == "name":
+    if ordering == "best" and found_ids:
+        places = [When(product_id=pk, then=place) for place, pk in enumerate(found_ids)]
+        products_color = products_color.order_by(Case(*places, output_field=IntegerField()))
+    elif ordering in ("name", "best"):
         products_color = products_color.order_by("product__name")
     elif ordering == "-name":
         products_color = products_color.order_by("-product__name")
@@ -766,25 +783,30 @@ def edit_profile(request, info_id):
         try:
             first_name = request.POST.get("first_name")
             last_name = request.POST.get("last_name")
-            email = request.POST.get("email")
             gender = request.POST.get("gender")
             phone_number = request.POST.get("phone_number")
 
-            if User.objects.filter(email=email).exclude(id=user.id).exists():
-                messages.error(request, "Email already in use.")
+            names = (first_name or "").strip(), (last_name or "").strip()
+            if any(not name or len(name) > 150 or re.search(r"[\d<>]", name) for name in names):
+                messages.error(request, "Please enter your first and last name, without numbers.")
                 return redirect("edit_profile", info_id=customer.id)
 
-            if not phone_number or len(phone_number) < 10:
-                messages.error(request, "Invalid mobile number.")
+            if not re.fullmatch(r"[0-9]{10,12}", phone_number or ""):
+                messages.error(request, "Mobile number must be 10 to 12 digits.")
                 return redirect("edit_profile", info_id=customer.id)
 
-            customer.user.first_name = first_name
-            customer.user.last_name = last_name
-            customer.user.email = email
+            # The last 10 digits, so 919876543210 and 9876543210 count as the same number
+            if Customer.objects.filter(phone_number__endswith=phone_number[-10:]).exclude(pk=customer.pk).exists():
+                messages.error(request, "This mobile number is already used by another account.")
+                return redirect("edit_profile", info_id=customer.id)
+
+            # The email stays the same: it was proved with a code when the account was made
+            customer.user.first_name, customer.user.last_name = names
             customer.gender = gender
             customer.phone_number = phone_number
-            customer.user.save()
-            customer.save()
+            with transaction.atomic():
+                customer.user.save()
+                customer.save()
 
             messages.success(request, "Profile updated successfully.")
             return redirect(profile)
@@ -831,18 +853,50 @@ def change_password(request, pass_id):
         if new_password != confirm_password:
             messages.error(request, "Passwords do not match.")
             return redirect("change_password", pass_id=user.id)
-        if len(new_password) < 8:
-            messages.error(
-                request, "New password must be at least 8 characters long."
-            )
+        try:
+            validate_password(new_password, user)
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
             return redirect("change_password", pass_id=user.id)
 
         user.set_password(new_password)
         user.save()
+        # Keeps this browser logged in; other devices are logged out
+        update_session_auth_hash(request, user)
         messages.success(request, "Your password was successfully updated!")
         return redirect("profile")
     context = {"user": user, "customer": Customer.objects.get(user=user)}
     return render(request, "personal_info.html", context)
+
+def address_problem(data):
+    """Say what is wrong with a delivery address, or return "" when it is fine."""
+    words = r"[^\W\d_]+(?:[ .'-]+[^\W\d_]+)*\.?"
+    checks = (
+        ("first_name", 200, words, "First name must contain only letters and spaces."),
+        ("last_name", 200, words, "Last name must contain only letters and spaces."),
+        ("mobile_number", 12, r"[0-9]{10,12}", "Mobile number must be 10 to 12 digits."),
+        ("city", 100, words, "City name must contain only letters and spaces."),
+        ("state", 100, words, "State name must contain only letters and spaces."),
+        ("country", 100, words, "Country name must contain only letters and spaces."),
+        ("house_name", 200, r"[\w\s.,/#'-]+", "House name must contain only letters, numbers, spaces, hyphens, or slashes."),
+        ("postal_code", 10, r"[0-9]+", "Postal code must contain only digits."),
+    )
+    for name, longest, allowed, message in checks:
+        if len(data[name]) > longest or not re.fullmatch(allowed, data[name]):
+            return message
+    try:
+        validate_email(data["email"])
+    except ValidationError:
+        return "Please enter a valid email address."
+    return ""
+
+
+def already_saved(user, data):
+    """True when this customer already has exactly this address."""
+    fields = ("first_name", "last_name", "house_name", "city", "state", "country", "postal_code")
+    same = {f"{name}__iexact": data[name] for name in fields}
+    return Address.objects.filter(user=user, is_deleted=False, phone_number=data["mobile_number"], **same).exists()
+
 
 def address(request):
     try:
@@ -886,49 +940,12 @@ def add_address(request):
                 messages.error(request, "Please fill up all the fields.")
                 return redirect("add_address")
 
-            # Regular expressions for validating form fields
-            name_pattern = r"^[a-zA-Z]+(?:\s[a-zA-Z]+)*$"  # Allows letters and single spaces
-            location_pattern = r"^[a-zA-Z\s]+$"  # Allows letters and spaces
-            house_name_pattern = r"^[a-zA-Z0-9\s\-\/]+$"  # Allows letters, numbers, spaces, hyphens, and slashes
-
-            # Validate first name
-            if not re.match(name_pattern, form_data["first_name"]):
-                messages.error(request, "First name must contain only letters and single spaces.")
+            problem = address_problem(form_data)
+            if problem:
+                messages.error(request, problem)
                 return redirect("add_address")
-
-            # Validate last name
-            if not re.match(name_pattern, form_data["last_name"]):
-                messages.error(request, "Last name must contain only letters and single spaces.")
-                return redirect("add_address")
-
-            # Validate mobile number
-            if len(form_data["mobile_number"]) < 10 or len(form_data["mobile_number"]) > 12:
-                messages.error(request, "Mobile number is not valid.")
-                return redirect("add_address")
-
-            # Validate city
-            if not re.match(location_pattern, form_data["city"]):
-                messages.error(request, "City name must contain only letters and spaces.")
-                return redirect("add_address")
-
-            # Validate state
-            if not re.match(location_pattern, form_data["state"]):
-                messages.error(request, "State name must contain only letters and spaces.")
-                return redirect("add_address")
-
-            # Validate country
-            if not re.match(location_pattern, form_data["country"]):
-                messages.error(request, "Country name must contain only letters and spaces.")
-                return redirect("add_address")
-
-            # Validate house name
-            if not re.match(house_name_pattern, form_data["house_name"]):
-                messages.error(request, "House name must contain only letters, numbers, spaces, hyphens, or slashes.")
-                return redirect("add_address")
-
-            # Validate postal code
-            if not form_data["postal_code"].isdigit():
-                messages.error(request, "Postal code must contain only digits.")
+            if already_saved(user, form_data):
+                messages.error(request, "You have already saved this address.")
                 return redirect("add_address")
 
             # Create a new Address object and save it to the database
@@ -945,7 +962,7 @@ def add_address(request):
                 phone_number=form_data["mobile_number"],
             )
             messages.success(request, "User address created successfully.")
-            return redirect("checkout")
+            return redirect("checkout" if request.POST.get("next") == "checkout" else "address")
     
     # Render the address form template if not POST request
     return render(request, "add_address.html")
@@ -973,8 +990,9 @@ def edit_address(request, address_id):
                 messages.error(request, "Please fill up all the fields.")
                 return redirect("edit_address", address_id=address_id)
 
-            if len(form_data["mobile_number"]) < 10 or len(form_data["mobile_number"]) > 12:
-                messages.error(request, "Mobile number is not valid.")
+            problem = address_problem(form_data)
+            if problem:
+                messages.error(request, problem)
                 return redirect("edit_address", address_id=address_id)
 
             address.first_name = form_data["first_name"]
@@ -1159,7 +1177,6 @@ def invoice(request, product_id):
 
 import os
 import logging
-import pdfkit
 from django.conf import settings
 from django.shortcuts import get_object_or_404, render, redirect
 from django.template.loader import render_to_string

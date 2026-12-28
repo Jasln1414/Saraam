@@ -21,6 +21,8 @@ from django.test import (
 )
 from django.urls import reverse
 from django.utils import timezone
+from allauth.socialaccount.models import SocialApp
+from allauth.socialaccount.providers.google.provider import GoogleProvider
 from allauth.account.models import EmailAddress
 from allauth.core import context
 from allauth.socialaccount.helpers import complete_social_login
@@ -829,6 +831,7 @@ class GoogleSignInTests(TestCase):
             user=User(email=email, first_name="Asha"),
             account=SocialAccount(provider="google", uid=f"uid-{email}", extra_data={"email": email}),
             email_addresses=[EmailAddress(email=email, verified=verified, primary=True)],
+            provider=GoogleProvider(request, app=SocialApp(provider="google")),
         )
         with context.request_context(request):
             response = complete_social_login(request, login)
@@ -1074,9 +1077,38 @@ class ReturnDetailsTests(TestCase):
 
     def test_brand_shows_on_the_cards_and_in_search(self):
         for page in (reverse("index"), reverse("shop_page")):
-            self.assertContains(self.client.get(page), '<p class="card-brand">B</p>')
+            self.assertContains(self.client.get(page), '<p class="pcard-brand">B</p>')
         Brand.objects.update(name="SARAAM Studio")
         self.assertContains(self.client.get(reverse("shop_page"), {"search": "studio"}), "Red Dress")
+
+    def test_cards_show_the_real_discount_and_the_wish_list_button(self):
+        product, color = self.item.product.product, self.item.product
+        product.percentage = 25
+        product.save()
+        heart = reverse("wishlist_add", args=[color.pk])
+        for page in (reverse("index"), reverse("shop_page")):
+            self.client.logout()
+            guest = self.client.get(page)
+            self.assertContains(guest, "25% OFF")
+            self.assertNotContains(guest, heart)  # guests are sent to the login page
+            self.client.force_login(self.user, backend="django.contrib.auth.backends.ModelBackend")
+            self.assertContains(self.client.get(page), heart)
+        self.assertEqual(product.offer_price, product.price * 75 / 100)
+        self.client.post(heart)
+        wish_list = self.client.get(reverse("wishlist_view"))
+        self.assertContains(wish_list, product.name)
+        self.assertContains(wish_list, reverse("add_to_cart", args=[color.pk]))
+
+    def test_home_and_shop_have_the_search_bar(self):
+        for page in (reverse("index"), reverse("shop_page")):
+            self.assertContains(self.client.get(page), 'id="search-form"', count=1)
+        self.assertContains(self.client.get(reverse("shop_page"), {"search": "red"}), 'name="search" value="red"')
+
+    def test_unknown_colours_get_a_rainbow_dot(self):
+        from accounts.templatetags.color_filters import color_hex
+
+        self.assertEqual(color_hex(" Navy "), "#1c2f5c")
+        self.assertIn("conic-gradient", color_hex("Multicolour"))
 
     def test_admin_can_add_watch_and_chain_sizes(self):
         self.client.force_login(self.admin, backend="django.contrib.auth.backends.ModelBackend")
@@ -1212,3 +1244,210 @@ class ReturnDetailsTests(TestCase):
             self.assertContains(self.client.get(reverse("shop_page"), {"section": section}), '<body class="saram-ui">')
         # This product is in Women, so its page keeps the rose colour
         self.assertContains(self.client.get(reverse("product_detail", args=[self.item.product.pk])), '<body class="saram-ui">')
+
+
+class BeforeHostingTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("asha", "asha@example.com", "pw-Asha-1")
+        self.customer, _ = Customer.objects.get_or_create(user=self.user)
+        User_profile.objects.update_or_create(user=self.user, defaults={"is_verified": True})
+        self.client.force_login(self.user)
+
+    def change_password(self, new):
+        self.client.post(
+            reverse("change_password", args=[self.user.pk]),
+            {"current_password": "pw-Asha-1", "new_password": new, "confirm_password": new},
+        )
+        self.user.refresh_from_db()
+        return self.user.check_password(new)
+
+    def test_easy_password_is_refused_and_a_good_one_keeps_the_customer_logged_in(self):
+        self.assertFalse(self.change_password("12345678"))
+        self.assertTrue(self.change_password("Lily-Rose#88"))
+        self.assertEqual(self.client.get(reverse("profile")).status_code, 200)
+
+    def test_letters_are_refused_as_a_phone_number(self):
+        data = {
+            "first_name": "Asha", "last_name": "K", "email": "asha@example.com", "house_name": "Rose Villa",
+            "city": "Kochi", "state": "Kerala", "country": "India", "postal_code": "682001",
+            "mobile_number": "abcdefghij",
+        }
+        for name in ("add_address", "add_address_"):
+            self.client.post(reverse(name), data)
+            self.assertFalse(self.user.address_set.exists(), name)
+            self.client.post(reverse(name), {**data, "mobile_number": "9876543210"})
+            self.assertEqual(self.user.address_set.count(), 1, name)
+            address = self.user.address_set.get()
+            self.client.post(reverse("edit_address", args=[address.pk]), data)
+            address.refresh_from_db()
+            self.assertEqual(address.phone_number, "9876543210")
+            address.delete()
+
+    def test_invite_link_fills_the_referral_code(self):
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("register"), {"ref": "REF123"}), 'value="REF123"')
+
+    def test_admin_pages_do_not_crash_for_visitors_or_missing_items(self):
+        for name in ("category_offer", "add_category_offer"):
+            self.assertRedirects(self.client.get(reverse(name)), reverse("admin_login"))
+        self.client.force_login(User.objects.create_superuser("boss", "boss@example.com", "pw-Boss-1"))
+        for name in ("product_is_listed", "product_is_unlisted", "del_coupon"):
+            self.assertEqual(self.client.post(reverse(name, args=[999999])).status_code, 404, name)
+        self.assertRedirects(self.client.post(reverse("return_order", args=[999999])), reverse("order"))
+
+    def test_too_many_wrong_passwords_block_that_name_for_a_while(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.client.logout()
+        for page in ("login", "admin_login"):
+            for _ in range(5):
+                self.client.post(reverse(page), {"username": "asha", "password": "wrong"})
+        page = self.client.post(reverse("login"), {"username": "Asha", "password": "wrong"}, follow=True)
+        self.assertContains(page, "Too many wrong tries")
+        self.client.post(reverse("login"), {"username": "asha", "password": "pw-Asha-1"})
+        self.assertNotIn("_auth_user_id", self.client.session)
+        cache.clear()
+        self.client.post(reverse("login"), {"username": "asha", "password": "pw-Asha-1"})
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_profile_cannot_take_another_email_or_page_code_as_a_name(self):
+        address = reverse("edit_profile", args=[self.customer.pk])
+        data = {"first_name": "Asha", "last_name": "Nair", "gender": "F", "phone_number": "9876543210"}
+        self.client.post(address, {**data, "email": "somebody@example.com"})
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.email, self.user.last_name), ("asha@example.com", "Nair"))
+        self.client.post(address, {**data, "first_name": "<script>"})
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Asha")
+
+    def test_address_problems_are_explained(self):
+        from accounts.views import address_problem
+
+        good = {
+            "first_name": "Asha", "last_name": "K. Nair", "email": "asha@example.com", "house_name": "No. 5, Rose Villa",
+            "city": "Kochi", "state": "Kerala", "country": "India", "postal_code": "682001", "mobile_number": "9876543210",
+        }
+        self.assertEqual(address_problem(good), "")
+        for name, value in (
+            ("first_name", "A5"), ("last_name", "<b>"), ("email", "abc"), ("house_name", "<script>"), ("city", "K" * 101),
+            ("state", "9"), ("country", "=1"), ("postal_code", "68A"), ("mobile_number", "12345"),
+        ):
+            self.assertTrue(address_problem({**good, name: value}), name)
+
+    def test_the_same_phone_number_cannot_be_used_twice(self):
+        from django.db import IntegrityError, transaction
+
+        other = User.objects.create_user("ravi", "ravi@example.com", "pw-Ravi-1")
+        other_customer, _ = Customer.objects.get_or_create(user=other)
+        other_customer.phone_number = "9876543210"
+        other_customer.save()
+        address = reverse("edit_profile", args=[self.customer.pk])
+        for number in ("9876543210", "919876543210"):
+            page = self.client.post(
+                address, {"first_name": "Asha", "last_name": "Nair", "gender": "F", "phone_number": number}, follow=True
+            )
+            self.assertContains(page, "already used by another account")
+        self.customer.refresh_from_db()
+        self.assertEqual(self.customer.phone_number, "")
+        self.customer.phone_number = "9876543210"
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.customer.save()
+
+    def test_the_same_address_is_saved_only_once(self):
+        data = {
+            "first_name": "Asha", "last_name": "K", "email": "asha@example.com", "house_name": "Rose Villa",
+            "city": "Kochi", "state": "Kerala", "country": "India", "postal_code": "682001",
+            "mobile_number": "9876543210",
+        }
+        for name in ("add_address", "add_address", "add_address_"):
+            self.client.post(reverse(name), {**data, "city": "kochi" if name == "add_address_" else "Kochi"})
+        self.assertEqual(self.user.address_set.count(), 1)
+
+    def test_after_saving_an_address_the_customer_returns_to_the_right_page(self):
+        data = {
+            "first_name": "Asha", "last_name": "K", "email": "asha@example.com", "city": "Kochi", "state": "Kerala",
+            "country": "India", "postal_code": "682001", "mobile_number": "9876543210",
+        }
+        saved = self.client.post(reverse("add_address"), {**data, "house_name": "One"})
+        self.assertRedirects(saved, reverse("address"))
+        saved = self.client.post(reverse("add_address"), {**data, "house_name": "Two", "next": "checkout"})
+        self.assertRedirects(saved, reverse("checkout"), fetch_redirect_response=False)
+
+    def test_the_same_colour_and_size_are_added_only_once(self):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from admin_app.models import Category, Product, ProductColorImage, ProductSize
+
+        self.client.force_login(User.objects.create_superuser("boss", "boss@example.com", "pw-Boss-1"))
+        product = Product.objects.create(name="Dress", description="Soft dress", price=500, sku="D-1", category=Category.objects.create(name="Women"))
+        colour = ProductColorImage.objects.create(product=product, color="Red", image1="a.jpg", image2="a.jpg", image3="a.jpg", image4="a.jpg")
+        picture = BytesIO()
+        Image.new("RGB", (400, 400), "pink").save(picture, "JPEG")
+        photos = {f"image{n}": SimpleUploadedFile("a.jpg", picture.getvalue()) for n in range(1, 5)}
+        page = self.client.post(reverse("product_image"), {"product": product.pk, "color": "red", **photos}, follow=True)
+        self.assertContains(page, "already has the colour")
+        for size in ("M", "m", " M "):
+            self.client.post(reverse("product_size"), {"product_color": colour.pk, "size": size, "quantity": "3"})
+        self.assertEqual(ProductSize.objects.filter(productcolor=colour).count(), 1)
+
+
+class SmartSearchTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        women = Category.objects.create(name="Women")
+        jewels = Category.objects.create(name="Accessories")
+        studio = Brand.objects.create(name="Studio")
+        cls.products = {}
+        for name, category, colour, text in (
+            ("Floral Dress", women, "Red", "A light summer dress"),
+            ("Leather Jacket", women, "Brown", "Looks good when wearing a dress"),
+            ("Stone Necklace", jewels, "Green", "Earrings for weddings are included"),
+        ):
+            product = Product.objects.create(name=name, category=category, brand=studio, price=100, sku=name, description=text)
+            ProductColorImage.objects.create(product=product, color=colour, image1="x.jpg", image2="x.jpg", image3="x.jpg", image4="x.jpg")
+            cls.products[name] = product
+
+    def found(self, text, **more):
+        page = self.client.get(reverse("shop_page"), {"search": text, **more})
+        self.assertEqual(page.status_code, 200)
+        return [item.product.name for item in page.context["products_color"]]
+
+    def test_name_comes_before_description(self):
+        self.assertEqual(self.found("dress"), ["Floral Dress", "Leather Jacket"])
+        self.assertEqual(self.found("dress", ordering="-name"), ["Leather Jacket", "Floral Dress"])
+
+    def test_spelling_mistakes_still_find_the_product(self):
+        for text, name in (("neklace", "Stone Necklace"), ("jaket", "Leather Jacket"), ("floral dres", "Floral Dress"), ("lether jaket", "Leather Jacket")):
+            self.assertEqual(self.found(text)[:1], [name], text)
+
+    def test_plurals_and_t_shirts(self):
+        from accounts.search import _words
+
+        self.assertEqual(_words("Dresses watches shirts jeans dress"), ["dress", "watch", "shirt", "jean", "dress"])
+        for text in ("tshirt", "T Shirts", "t-shirt"):
+            self.assertEqual(_words(text), ["t-shirt"], text)
+        self.assertEqual(self.found("dresses")[:1], ["Floral Dress"])
+        self.assertEqual(self.found("necklaces"), ["Stone Necklace"])
+        self.assertNotIn("Leather Jacket", self.found("earings"))
+
+    def test_every_word_must_match_in_any_part(self):
+        self.assertEqual(self.found("green necklace"), ["Stone Necklace"])
+        self.assertEqual(self.found("women studio brown"), ["Leather Jacket"])
+        self.assertEqual(self.found("green dress"), [])
+
+    def test_nonsense_and_signs_are_safe(self):
+        for text in ("xqzwv", "%", "'; --", "a" * 300):
+            self.assertEqual(self.found(text), [], text)
+        self.assertEqual(len(self.found("  ")), 3)
+
+    def test_deleted_products_are_not_found(self):
+        ProductColorImage.objects.filter(product=self.products["Stone Necklace"]).update(is_deleted=True)
+        self.assertEqual(self.found("necklace"), [])
+        self.assertEqual(self.client.get(reverse("autocomplete_suggestions"), {"query": "neck"}).json()["products"], [])
+
+    def test_ideas_while_typing_understand_mistakes(self):
+        answer = self.client.get(reverse("autocomplete_suggestions"), {"query": "neklace"}).json()
+        self.assertEqual([product["name"] for product in answer["products"]], ["Stone Necklace"])

@@ -285,7 +285,7 @@
 .saram-ui .filter-bar { margin-bottom: 20px; }
 .saram-ui .shop-top { display: flex; align-items: center; justify-content: space-between; }
 .saram-ui .shop-top .search-form-container { flex: 0 1 420px; margin: 0; padding: 0; }
-.saram-ui .shop-top #search-input { margin: 0; }
+.saram-ui #search-input { margin: 0; }
 @media (max-width: 575px) {
   .saram-hero { padding: 20px 0; }
   .saram-hero h1 { font-size: 23px; }
@@ -302,7 +302,7 @@
 .saram-ui .search-form-container form { position: relative; }
 .saram-ui .search-form-container .input-container { display: flex; max-width: none; border: 2px solid var(--saram-plum); border-radius: 30px; background: #fff; overflow: hidden; transition: box-shadow .2s, border-color .2s; }
 .saram-ui .search-form-container .input-container:focus-within { border-color: var(--saram-rose); box-shadow: 0 0 0 3px rgba(164, 9, 71, .15); }
-.saram-ui .shop-top #search-input { flex: 1; min-width: 0; height: 42px; border: 0; outline: 0; background: none; padding: 0 8px 0 18px; font-size: 16px; color: #222; }
+.saram-ui #search-input { flex: 1; min-width: 0; height: 42px; border: 0; outline: 0; background: none; padding: 0 8px 0 18px; font-size: 16px; color: #222; }
 .saram-ui .search-button { flex: 0 0 54px; border: 0; background: var(--saram-plum); color: #fff; font-size: 16px; }
 .saram-ui .search-button:hover { background: var(--saram-rose); }
 #autocomplete-results { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; margin-top: 6px; border: 1px solid var(--saram-line); border-radius: 12px; background: #fff; box-shadow: 0 8px 22px rgba(0, 0, 0, .12); overflow: hidden; }
@@ -351,7 +351,7 @@
   .saram-hero h1 { font-size: 17px; }
   .saram-hero p { font-size: 13px; }
   .saram-hero .btn { margin-left: 12px; padding: 8px 14px; font-size: 14px; }
-  .saram-ui .shop-top #search-input { height: 38px; padding-left: 14px; }
+  .saram-ui #search-input { height: 38px; padding-left: 14px; }
   .saram-ui .search-button { flex-basis: 44px; }
   .saram-ui .filter-bar .btn { line-height: 36px; }
   .saram-ui .shop .product__item { height: calc(100% - 16px); margin-bottom: 16px; }
@@ -659,3 +659,193 @@ body.saram-ui { background: #fff; }
 @media (prefers-reduced-motion: reduce) { .saram-ui .modal .modal-dialog { transition: none !important; transform: none !important; } }
 .saram-ui .product__price del { margin-left: 4px; font-size: 13px; font-weight: 500; color: #474047; }
 .saram-ui .product__item .card-brand { margin: 0 0 3px; font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--saram-rose); }
+
+/* ---- Elegant gradients ----
+   --g1 to --g3 run dark to light. Each shop section has its own set, so change them here only. */
+.saram-ui { --g1: #4a0a35; --g2: #8c1f48; --g3: #c24d78; --wash1: #fbe6ee; --wash2: #f3e6f6; --glow: rgba(140, 31, 72, .28); --grad: linear-gradient(115deg, var(--g1), var(--g2) 55%, var(--g3)); }
+.men-side { --g1: #14283a; --g2: #2c5272; --g3: #4f7fa6; --wash1: #e4ecf3; --wash2: #eaeef6; --glow: rgba(28, 50, 71, .28); }
+.baby-side { --g1: #17352a; --g2: #2f6a55; --g3: #4b8a72; --wash1: #e3f0e9; --wash2: #f3f1e6; --glow: rgba(31, 74, 59, .26); }
+.accessories-side { --g1: #08363c; --g2: #0e6670; --g3: #1b8791; --wash1: #dff1f1; --wash2: #f7f0de; --glow: rgba(11, 74, 82, .28); }
+
+/* Page: a soft wash from the top, white where the products are */
+body.saram-ui { background: radial-gradient(900px 520px at 0 0, var(--wash1), transparent 70%), radial-gradient(900px 620px at 100% 8%, var(--wash2), transparent 70%), linear-gradient(#fff, #fffafc); background-repeat: no-repeat; }
+.saram-ui .saram-auth { background: linear-gradient(125deg, var(--wash1), #fff 45%, var(--wash2)); }
+
+/* Header: thin gradient line on top */
+.saram-ui .header { position: relative; background: rgba(255, 255, 255, .9); }
+.saram-ui .header::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--grad); }
+.saram-ui .header__menu ul li.active a, .saram-ui .account-menu a.active { background: var(--grad); box-shadow: 0 6px 16px var(--glow); }
+
+/* Buttons */
+.saram-ui .btn-saram, .saram-ui .site-btn, .saram-ui .btn.primary-btn, .saram-ui .search-button, .login-library button { border: 0; background: var(--grad); background-size: 170% 100%; color: #fff; transition: background-position .35s, box-shadow .25s, transform .15s; }
+.saram-ui .btn-saram, .saram-ui .site-btn, .saram-ui .btn.primary-btn { padding: 12px 26px; border-radius: 12px; box-shadow: 0 8px 20px var(--glow); }
+.saram-ui .btn-saram:hover, .saram-ui .btn-saram:focus, .saram-ui .site-btn:hover, .saram-ui .btn.primary-btn:hover, .saram-ui .search-button:hover, .login-library button:hover { background: var(--grad); background-size: 170% 100%; background-position: 60% 0; color: #fff; }
+.saram-ui .btn-saram:hover, .saram-ui .site-btn:hover { box-shadow: 0 12px 26px var(--glow); transform: translateY(-1px); }
+.saram-ui .btn-saram-outline, .saram-ui .cart__btn a { border: 1.5px solid var(--g3); border-radius: 12px; color: var(--g2); }
+.saram-ui .btn-saram-outline:hover, .saram-ui .cart__btn a:hover { background: var(--grad) !important; border-color: transparent; background-origin: border-box !important; color: #fff; }
+.saram-ui .google-btn { border: 1.5px solid #dccbd5; border-radius: 12px; }
+.saram-ui .product__item__text .quick-view-btn { border: 1.5px solid var(--g3); color: var(--g2); }
+.saram-ui .product__item__text .quick-view-btn:hover { background: var(--grad) !important; border-color: transparent; color: #fff; }
+
+/* Home banner */
+.saram-ui .saram-brand-frame { padding: 24px 16px 26px; border: 0; border-radius: 24px; background: radial-gradient(circle at 18% 0, rgba(255, 190, 210, .38), transparent 42%), radial-gradient(circle at 88% 100%, rgba(255, 176, 150, .34), transparent 45%), var(--grad); box-shadow: 0 18px 44px var(--glow); }
+.saram-ui .saram-brand h1 { background: linear-gradient(100deg, #fff, #ffe3ec 45%, #fbd9b8 75%, #fff); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 10px rgba(40, 0, 25, .35)); }
+.saram-brand .brand-row .brand-tag { color: #ffeaf1; }
+.saram-ui .brand-row .btn { background: #fff; color: var(--g2); box-shadow: 0 8px 20px rgba(40, 0, 25, .25); }
+.saram-ui .brand-row .btn:hover, .saram-ui .brand-row .btn:focus { background: #ffeaf1; color: var(--g1); }
+
+/* Filter strip */
+.saram-ui .filter-bar { background: var(--grad); box-shadow: none; clip-path: none; padding: 14px; border-radius: 18px; box-shadow: 0 10px 26px var(--glow); }
+.saram-ui .filter-bar select, .saram-ui .filter-bar .btn { border: 0; border-radius: 11px; }
+.saram-ui .filter-bar .btn { padding: 0 10px; line-height: 46px; background: rgba(255, 255, 255, .94); color: var(--g2); box-shadow: none; }
+
+/* Cards */
+.saram-ui .product__item, .saram-ui .account-card, .saram-ui .order-card, .saram-ui .checkout-box, .saram-ui .auth-card, .saram-ui .account-menu, .saram-ui .cart-item, .saram-ui .cart__total__procced, .saram-ui .services__item, .saram-ui .pd-info, .saram-ui .pd-related, .saram-ui .info-card { border: 1px solid rgba(140, 31, 72, .1); box-shadow: 0 10px 30px rgba(74, 10, 53, .09); }
+.toned .product__item, .toned .pd-info, .toned .pd-related { border-color: rgba(20, 40, 50, .1); }
+.saram-ui .product__item:hover { box-shadow: 0 18px 40px var(--glow); }
+.saram-ui .auth-card { position: relative; overflow: hidden; border-radius: 22px; }
+.saram-ui .auth-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px; background: var(--grad); }
+.saram-ui .product__item .label.new:not([style*="255, 0, 0"]) { background: var(--grad) !important; }
+.saram-ui .pd-text { border: 0; background: linear-gradient(120deg, var(--wash1), #fff); box-shadow: none; }
+.saram-ui .order-card header, .saram-ui .added-total { background: linear-gradient(100deg, var(--wash1), var(--wash2)); }
+.saram-ui .pd-sizes input:checked + span { border-color: transparent; background: var(--grad); background-origin: border-box; }
+.saram-ui .page-links .current { border-color: transparent; background: var(--grad); background-origin: border-box; }
+.saram-ui .track-steps li.done::before, .saram-ui .track-steps li.done::after { background: linear-gradient(100deg, var(--g2), var(--g3)); }
+.saram-ui .track-steps li.refused::before { background: #a81212; }
+.saram-ui .modal:not(.saram-drawer) .modal-header, .saram-ui .saram-drawer .modal-header { background: var(--grad); }
+.saram-ui .saram-drawer .modal-title, .saram-ui .saram-drawer .close { color: #fff; opacity: 1; text-shadow: none; }
+.saram-ui .saram-sale .discount__text { background: linear-gradient(130deg, var(--wash1), var(--wash2)); }
+.saram-ui .services__item i { color: var(--g3); }
+
+/* Checkout: chosen option and card logos */
+.saram-ui .checkout-head h2 span { background: var(--grad); }
+.saram-ui .choice-card { border-radius: 14px; }
+.saram-ui .choice-card:has(input:checked) { border-color: var(--g3); background: linear-gradient(110deg, var(--wash1), #fff 60%, var(--wash2)); box-shadow: 0 8px 22px var(--glow); }
+.choice-card .choice-body .fa-lock { margin-right: 3px; color: #17662c; }
+.card-logos { display: flex; flex: none; align-self: center; gap: 6px; margin-left: 10px; } .card-logos img { height: 28px; }
+
+/* Footer */
+.saram-ui .saram-footer { margin-top: 30px; border: 0; background: radial-gradient(700px 300px at 90% 0, rgba(255, 190, 210, .2), transparent 70%), linear-gradient(120deg, var(--g1), var(--g2)); }
+.saram-ui .saram-footer h6, .saram-ui .saram-footer li a:hover { color: #fff; }
+.saram-ui .saram-footer p, .saram-ui .saram-footer li a { color: #f6e3eb; }
+.saram-ui .saram-footer .saram-logo { background: linear-gradient(100deg, #fff, #ffd9e6 60%, #fbd9b8); -webkit-background-clip: text; background-clip: text; }
+.saram-ui .saram-footer .btn-saram-outline { border-color: rgba(255, 255, 255, .7); background: transparent; color: #fff; }
+.saram-ui .saram-footer .btn-saram-outline:hover { background: #fff !important; color: var(--g2); }
+.saram-ui .saram-footer .footer-copy { border-top-color: rgba(255, 255, 255, .22); }
+@media (max-width: 767px) {
+  .saram-ui .saram-brand-frame { padding: 16px 10px 18px; border-radius: 18px; }
+  .saram-ui .filter-bar { padding: 10px; border-radius: 15px; }
+  .saram-ui .filter-bar .btn { line-height: 42px; }
+  .saram-ui .pd-buy .btn-saram { padding-left: 14px; padding-right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .saram-ui .btn-saram, .saram-ui .site-btn { transition: none; transform: none !important; } }
+
+/* Butterflies stay bright on the dark banner */
+.saram-ui .brand-art.butterfly { filter: brightness(1.7) saturate(.85) drop-shadow(0 0 5px rgba(255, 235, 242, .7)); }
+.saram-ui .saram-auth { margin-bottom: -30px; padding-bottom: 60px; }
+.saram-ui .pd-sizes span, .saram-ui .pd-qty { border: 1.5px solid var(--g3); }
+.saram-ui .pd-sizes input:disabled + span { border-color: #ddd; }
+.saram-ui .account-menu a:not(.active) i, .saram-ui .info-card h2 i, .saram-ui .choice-card > i { color: var(--g3); }
+.saram-ui .choice-card input, .saram-ui .form__radio input[type="radio"] { accent-color: var(--g2); }
+.saram-ui .account-menu a:not(.active):hover { background: var(--wash1); border-color: transparent; color: var(--g2); }
+.saram-ui .header__menu ul li:not(.active) a:hover { background: var(--wash1); border-color: transparent; color: var(--g2); }
+.saram-ui .btn-outline-danger { border-radius: 12px; padding: 8px 18px; font-weight: 600; }
+
+/* ---- Card payment pop-up ---- */
+.pay-modal .modal-dialog { width: calc(100% - 24px); max-width: 740px; margin-left: auto; margin-right: auto; }
+.saram-ui .pay-modal .modal-header { padding: 13px 20px; }
+.pay-body { display: grid; grid-template-columns: minmax(0, 290px) minmax(0, 1fr); }
+.pay-items { padding: 20px; background: linear-gradient(150deg, var(--wash1), var(--wash2)); }
+.pay-items h6 { margin-bottom: 12px; font-weight: 700; color: var(--g2); }
+.pay-list { display: grid; gap: 12px; max-height: 264px; overflow-y: auto; }
+.pay-item { display: flex; align-items: center; gap: 12px; }
+.pay-item img { flex: none; width: 64px; height: 80px; object-fit: cover; border-radius: 10px; box-shadow: 0 5px 14px var(--glow); }
+.pay-item div { min-width: 0; } .pay-item strong, .pay-item span, .pay-item b { display: block; overflow-wrap: anywhere; }
+.pay-item strong { font-size: 14px; line-height: 1.3; color: #222; } .pay-item span { font-size: 12.5px; color: #474047; } .pay-item b { font-size: 14px; }
+.pay-items dl { display: grid; grid-template-columns: 1fr auto; gap: 5px; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid rgba(140, 31, 72, .18); font-size: 14px; }
+.pay-items dt { font-weight: 500; } .pay-items dd { margin: 0; text-align: right; font-weight: 600; } .pay-items .grand { font-size: 17px; font-weight: 700; color: var(--g2); }
+.pay-card { padding: 20px; } .pay-loading { padding: 50px 0; text-align: center; color: #474047; } .pay-loading[hidden] { display: none; }
+.pay-card .btn { margin-top: 16px; } .pay-card .btn:disabled { opacity: .55; transform: none; }
+.pay-error { margin: 10px 0 0; font-size: 14px; font-weight: 600; color: #a81212; } .pay-error:empty { display: none; }
+.pay-safe { display: flex; align-items: center; justify-content: center; margin: 12px 0 0; font-size: 13px; color: #474047; } .pay-safe .fa { margin-right: 6px; color: #17662c; } .pay-safe .card-logos img { height: 22px; }
+@media (max-width: 640px) {
+  .pay-body { grid-template-columns: minmax(0, 1fr); } .pay-items, .pay-card { padding: 14px 16px; }
+  .pay-list { max-height: 148px; } .pay-item img { width: 48px; height: 60px; }
+}
+
+/* ---- Modern product cards (home, shop and "You may also like") ---- */
+.pcard { position: relative; display: flex; flex-direction: column; height: calc(100% - 24px); margin-bottom: 24px; border-radius: 20px; background: #fff; box-shadow: 0 10px 28px rgba(74, 10, 53, .1); overflow: hidden; transition: transform .25s, box-shadow .25s; }
+.pcard::after { content: ""; position: absolute; inset: 0; z-index: 3; border: 2px solid transparent; border-radius: 20px; pointer-events: none; transition: border-color .25s; }
+.pcard:hover, .pcard:focus-within { transform: translateY(-6px); box-shadow: 0 22px 46px var(--glow); }
+.pcard:hover::after, .pcard:focus-within::after { border-color: var(--g3); }
+.pcard-pic { position: relative; overflow: hidden; background: var(--wash1); }
+.pcard-pic img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; transition: transform .6s, opacity .4s; }
+.pcard-pic .second { position: absolute; inset: 0; height: 100%; opacity: 0; }
+.pcard-tag { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 5px 12px; border-radius: 20px; background: linear-gradient(110deg, var(--g2), var(--g3)); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .4px; box-shadow: 0 6px 14px var(--glow); }
+.pcard-tag.out { background: #3b3339; } .sold-out .pcard-pic img { filter: grayscale(.8); opacity: .75; }
+.pcard-heart { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .94); color: var(--g2); font-size: 17px; box-shadow: 0 5px 14px rgba(40, 0, 25, .2); transition: background .2s, color .2s; }
+.pcard-heart:hover, .pcard-heart:focus { background: var(--g2); color: #fff; }
+.pcard-text { display: flex; flex: 1; flex-direction: column; padding: 15px 16px 16px; }
+.pcard-brand { margin: 0 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--g2); }
+.pcard-text h3, .wish-text h3 { margin: 0 0 6px; font-size: 16px; font-weight: 700; line-height: 1.35; } .pcard-text h3 a, .wish-text h3 a { color: #22131c; } .pcard-text h3 a:hover { color: var(--g2); }
+.pcard-colour { display: flex; align-items: center; gap: 7px; margin: 0 0 12px; font-size: 13px; font-weight: 500; color: #5a4f58; } .pcard-colour i { width: 13px; height: 13px; border: 1px solid rgba(0, 0, 0, .25); border-radius: 50%; }
+.pcard-buy { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding: 8px 8px 8px 13px; border-radius: 14px; background: linear-gradient(100deg, var(--wash1), var(--wash2)); }
+.pcard-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; } .pcard-price strong { font-size: 18px; font-weight: 700; color: var(--g2); } .pcard-price del { font-size: 13px; color: #6a5f68; }
+.saram-ui .pcard-bag { flex: none; width: 42px; height: 42px; border: 0; border-radius: 12px; background: linear-gradient(115deg, var(--g1), var(--g2)); color: #fff; font-size: 17px; box-shadow: 0 6px 14px var(--glow); transition: transform .2s; }
+.saram-ui .pcard-bag:hover { transform: scale(1.08); } .pcard-bag:focus-visible, .pcard-heart:focus-visible { outline: 3px solid var(--g3); outline-offset: 2px; }
+@media (hover: hover) { .pcard:hover .pcard-pic img { transform: scale(1.05); } .pcard:hover .second { opacity: 1; } }
+@media (hover: none) { .pcard-pic .second { display: none; } }
+
+/* ---- Home: category cards, new season banner and service cards ---- */
+.sections { padding: 10px 0 34px; }
+.section-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.section-card { position: relative; display: block; border-radius: 22px; overflow: hidden; box-shadow: 0 12px 30px var(--glow); }
+.section-card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; transition: transform .6s; } .section-card:hover img { transform: scale(1.06); }
+.section-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 25%, var(--g1) 88%); }
+.section-card span { position: absolute; left: 20px; right: 20px; bottom: 20px; z-index: 1; color: #fff; }
+.section-card strong { display: block; font-size: 23px; font-weight: 700; } .section-card small { display: block; margin-bottom: 10px; font-size: 14px; }
+.section-card b { display: inline-block; padding: 7px 16px; border-radius: 20px; background: #fff; color: var(--g1); font-size: 13px; }
+.saram-ui .saram-sale .row { border: 0; border-radius: 24px; box-shadow: 0 18px 44px var(--glow); }
+.saram-ui .saram-sale .discount__text { background: radial-gradient(circle at 85% 100%, rgba(255, 176, 150, .34), transparent 50%), var(--grad); }
+.saram-ui .saram-sale .discount__text__title span, .saram-ui .saram-sale .discount__text__title h2, .saram-ui .saram-sale .discount__text__title h5 { color: #fff; }
+.saram-ui .saram-sale .discount__text > a { border: 0; border-radius: 12px; background: #fff; color: var(--g2); font-weight: 700; } .saram-ui .saram-sale .discount__text > a:hover { background: #ffeaf1; color: var(--g1); }
+.service-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.service-card { display: flex; align-items: center; gap: 15px; padding: 20px; border-radius: 18px; background: #fff; box-shadow: 0 10px 28px rgba(74, 10, 53, .1); transition: transform .25s; } .service-card:hover { transform: translateY(-4px); }
+.service-card i { display: flex; flex: none; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 15px; background: var(--grad); color: #fff; font-size: 21px; box-shadow: 0 8px 18px var(--glow); }
+.service-card h6 { margin: 0 0 3px; font-size: 15px; font-weight: 700; } .service-card p { margin: 0; font-size: 13.5px; line-height: 1.45; color: #474047; }
+
+/* ---- Wish list cards ---- */
+.wish-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-bottom: 26px; }
+.wish-card { position: relative; display: flex; gap: 18px; padding: 14px; border: 2px solid transparent; border-radius: 20px; background: #fff; box-shadow: 0 10px 28px rgba(74, 10, 53, .1); transition: border-color .25s; } .wish-card:hover { border-color: var(--g3); }
+.wish-card img { width: 136px; height: 170px; object-fit: cover; border-radius: 14px; } .wish-text { flex: 1; min-width: 0; padding-top: 6px; } .wish-text h3 { padding-right: 34px; }
+.wish-text form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; } .wish-text select { height: 46px; padding: 0 10px; border: 1.5px solid var(--g3); border-radius: 12px; background: #fff; font-weight: 600; } .wish-text .btn-saram { padding: 11px 18px; }
+.wish-remove { position: absolute; top: 12px; right: 12px; }
+
+/* ---- Highlighted headings and account cards ---- */
+.saram-ui .page-title, .saram-ui #products .section-title h4 { position: relative; padding-left: 16px; }
+.saram-ui .page-title::before, .saram-ui #products .section-title h4::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 0; width: 6px; border-radius: 6px; background: linear-gradient(var(--g3), var(--g1)); }
+.saram-ui #products .section-title h4::after { display: none; }
+.saram-ui .account-card, .saram-ui .order-card, .saram-ui .cart-item, .saram-ui .info-card, .saram-ui .checkout-box, .saram-ui .account-menu, .saram-ui .pd-info { border-radius: 20px; }
+.saram-ui .order-card, .saram-ui .cart-item, .saram-ui .account-card { transition: box-shadow .25s; } .saram-ui .order-card:hover, .saram-ui .cart-item:hover, .saram-ui .account-card:hover { box-shadow: 0 18px 40px var(--glow); }
+.saram-ui .account-card h2:not(.cart-empty h2) { position: relative; padding-bottom: 12px; border-bottom: 1px solid var(--wash1); } .saram-ui .account-card h2::after { content: ""; position: absolute; bottom: -2px; left: 0; width: 54px; height: 3px; border-radius: 3px; background: var(--grad); }
+.saram-ui .text-center h2::after, .saram-ui .cart-empty h2::after { left: calc(50% - 27px); }
+.saram-ui .address-card h2 i { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-right: 8px; border-radius: 12px; background: var(--grad); color: #fff; font-size: 17px; }
+.saram-ui .wallet-balance { position: relative; border: 0; background: radial-gradient(circle at 92% 0, rgba(255, 190, 210, .4), transparent 45%), var(--grad); overflow: hidden; } .saram-ui .wallet-balance span { color: #ffe6ee; } .saram-ui .wallet-balance strong { color: #fff; font-size: 34px; }
+.saram-ui .pd-price { display: table; padding: 8px 18px; border-radius: 14px; background: linear-gradient(100deg, var(--wash1), var(--wash2)); color: var(--g2); }
+.saram-ui .pd-main { border-radius: 20px; box-shadow: 0 14px 34px var(--glow); }
+@media (max-width: 991px) { .section-grid, .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .wish-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 575px) {
+  .pcard { height: calc(100% - 16px); margin-bottom: 16px; border-radius: 16px; } .pcard::after { border-radius: 16px; } .pcard-text { padding: 11px 10px 10px; } .pcard-text h3 { font-size: 14px; } .pcard-colour { margin-bottom: 9px; }
+  .pcard-tag { top: 9px; left: 9px; padding: 4px 9px; font-size: 11px; } .pcard-heart { top: 7px; right: 7px; width: 36px; height: 36px; } .pcard-buy { padding: 6px 6px 6px 9px; } .pcard-price strong { font-size: 15px; } .pcard-price del { font-size: 12px; } .saram-ui .pcard-bag { width: 38px; height: 38px; }
+  .section-grid, .service-grid { gap: 12px; } .section-card span { left: 12px; right: 12px; bottom: 13px; } .section-card strong { font-size: 18px; } .section-card b { padding: 5px 12px; font-size: 12px; }
+  .service-card { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; } .service-card i { width: 44px; height: 44px; font-size: 18px; }
+  .wish-card { gap: 12px; padding: 11px; } .wish-card img { width: 104px; height: 140px; }
+}
+@media (prefers-reduced-motion: reduce) { .pcard, .pcard img, .section-card img, .service-card { transition: none !important; transform: none !important; } }
+.section-card strong, .section-card small { text-shadow: 0 2px 8px rgba(0, 0, 0, .55); }
+.saram-ui .header__right__user a, .saram-ui .header__right__user a i { color: var(--g2) !important; }
+
+/* ---- Search bar on the home page ---- */
+.saram-ui .filter-top .search-form-container form { max-width: none; }
+.saram-ui .filter-top .search-form-container { max-width: 640px; margin: 0 auto 12px; padding: 0; }
+.saram-ui .filter-top .search-form-container .input-container { box-shadow: 0 8px 22px var(--glow); }

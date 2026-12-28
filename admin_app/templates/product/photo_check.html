@@ -1,0 +1,40 @@
+{# Checks each chosen photo and shows it. The server checks again in photo_problem(). #}
+<p id="photoProblem" role="alert" style="color: #a30d2d; font-weight: 700;" hidden></p>
+<script>
+    document.querySelectorAll('.photo-box input').forEach(function (input) {
+        var picture = input.parentNode.querySelector('img');
+        var before = picture.getAttribute('src');
+        var note = document.getElementById('photoProblem');
+
+        function refuse(reason) {
+            input.value = '';
+            picture.hidden = !before;
+            if (before) picture.src = before;
+            note.textContent = input.getAttribute('aria-label') + ': ' + reason;
+            note.hidden = false;
+        }
+
+        input.addEventListener('change', function () {
+            var file = input.files[0];
+            note.hidden = true;
+            if (!file) {
+                picture.hidden = !before;
+                if (before) picture.src = before;
+                return;
+            }
+            if (!/\.(jpe?g|png|webp)$/i.test(file.name)) return refuse('please choose a JPG, PNG or WEBP picture.');
+            if (file.size > 5 * 1024 * 1024) return refuse('the picture must be 5 MB or smaller.');
+            var test = new Image();
+            test.onload = function () {
+                if (input.files[0] !== file) return;
+                if (test.naturalWidth < 300 || test.naturalHeight < 300) return refuse('the picture is too small. It must be at least 300 x 300 pixels.');
+                picture.src = test.src;
+                picture.hidden = false;
+            };
+            test.onerror = function () {
+                if (input.files[0] === file) refuse('this file is damaged or is not a picture.');
+            };
+            test.src = URL.createObjectURL(file);
+        });
+    });
+</script>

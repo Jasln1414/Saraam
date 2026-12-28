@@ -85,7 +85,10 @@
     </div>
   </div>
 </section>
-<div class="container filter-top">{% include "includes/filter_bar.html" %}</div>
+<div class="container filter-top">
+  {% include "includes/search_bar.html" %}
+  {% include "includes/filter_bar.html" %}
+</div>
 
 
 <!-- Product Section Begin -->
@@ -110,47 +113,30 @@
     </div>
     <div class="row property__gallery">
       {% paginate products_color 8 as page %}{% for color in page %}
-      <div class="col-lg-3 col-md-4 col-sm-6 mix {{ color.product.category.name|slugify }}">
-        <div class="product__item">
-          <div class="product__item__pic set-bg">
-            {% if color.is_listed and color.product.category.is_listed %}
-            <!-- Optionally add some content or classes when the product is listed -->
-            {% else %}
-            <div class="label new" style="background-color: red;">Out Of Stock</div>
-            {% endif %}
-            <a href="{% url 'product_detail' color.id %}"><img src="{{ color.image1.url }}" alt=""></a>
-            <ul class="product__hover">
-              <li>
-                <a href="{{color.image1.url}}" class="image-popup"><span class="arrow_expand"></span></a>
-              </li>
-              <li>
-                <a href="#"><span class="icon_heart_alt"></span></a>
-              </li>
-            </ul>
-          </div>
-    
-          <div class="product__item__text">
-            {% if color.product.brand %}<p class="card-brand">{{ color.product.brand.name }}</p>{% endif %}
-            <h6><a href="{% url 'product_detail' color.id %}">{{color.product.name }}</a></h6>
-            <div class="rating">
-              <i class="fa fa-star"></i>
-              <i class="fa fa-star"></i>
-              <i class="fa fa-star"></i>
-              <i class="fa fa-star"></i>
-              <i class="fa fa-star"></i>
-            </div>
-            <!-- Display the price -->
-            <div class="product__price">
-              {% if color.product.offer_price < color.product.price %}₹{{ color.product.offer_price }} <del>₹{{ color.product.price }}</del>{% else %}₹{{ color.product.price }}{% endif %}
-            </div>
-          </div>
-        </div>
+      <div class="col-lg-3 col-md-4 col-6 mix {{ color.product.category.name|slugify }}">
+        {% include "includes/product_card.html" %}
       </div>
       {% endfor %}
     </div>
 {% page_links page "products" %}
 </section>
 <!-- Product Section End -->
+
+<!-- Shop by category -->
+<section class="sections">
+  <div class="container">
+    <h2 class="page-title">Shop by category</h2>
+    <div class="section-grid">
+      {% for section in sections %}
+      <a class="section-card {{ section.key }}-side" href="{% url 'shop_page' %}?section={{ section.key }}">
+        <img src="{{ section.photo }}" alt="" loading="lazy">
+        <span><strong>{{ section.key|title }}</strong><small>{{ section.count }} style{{ section.count|pluralize }}</small><b>Shop now</b></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% include "includes/quick_view.html" %}
 <style>
   .d-flex {
     display: flex;
@@ -194,35 +180,11 @@
 <!-- Services Section Begin -->
 <section class="services spad">
   <div class="container">
-    <div class="row">
-      <div class="col-lg-3 col-md-4 col-sm-6">
-        <div class="services__item">
-          <i class="fa fa-car"></i>
-          <h6>Free Shipping</h6>
-          <p>On 5 or more items, otherwise ₹99</p>
-        </div>
-      </div>
-      <div class="col-lg-3 col-md-4 col-sm-6">
-        <div class="services__item">
-          <i class="fa fa-money"></i>
-          <h6>Money Back Guarantee</h6>
-          <p>If goods have problems</p>
-        </div>
-      </div>
-      <div class="col-lg-3 col-md-4 col-sm-6">
-        <div class="services__item">
-          <i class="fa fa-support"></i>
-          <h6>Online Support 24/7</h6>
-          <p>Dedicated support</p>
-        </div>
-      </div>
-      <div class="col-lg-3 col-md-4 col-sm-6">
-        <div class="services__item">
-          <i class="fa fa-headphones"></i>
-          <h6>Payment Secure</h6>
-          <p>100% secure payment</p>
-        </div>
-      </div>
+    <div class="service-grid">
+      <div class="service-card"><i class="fa fa-truck"></i><div><h6>Free shipping</h6><p>On 5 or more items, otherwise ₹99</p></div></div>
+      <div class="service-card"><i class="fa fa-undo"></i><div><h6>Easy returns</h6><p>Within 7 days of delivery</p></div></div>
+      <div class="service-card"><i class="fa fa-map-marker"></i><div><h6>Order tracking</h6><p>See every step in My Orders</p></div></div>
+      <div class="service-card"><i class="fa fa-lock"></i><div><h6>Secure payment</h6><p>Cards are handled by Stripe</p></div></div>
     </div>
   </div>
 </section>

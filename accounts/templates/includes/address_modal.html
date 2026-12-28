@@ -1,7 +1,7 @@
 <div class="modal fade" id="addressModal" tabindex="-1" role="dialog" aria-labelledby="addressModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered" role="document">
     <form class="modal-content saram-form" action="{% url 'add_address' %}" method="post">
-      {% csrf_token %}
+      {% csrf_token %}{% if request.resolver_match.url_name == "checkout" %}<input type="hidden" name="next" value="checkout">{% endif %}
       <div class="modal-header">
         <h5 class="modal-title" id="addressModalTitle">Add new address</h5>
         <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>

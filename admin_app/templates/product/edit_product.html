@@ -151,32 +151,14 @@
                 {% if request.method == 'POST' and request.FILES %}
                 <p class="saram-message" data-tag="warning" hidden>Browsers do not retain file selections after a response. Re-select any new images listed below before resubmitting.</p>
                 {% endif %}
-                <div class="d-flex">
-                    <div class="form-group">
-                        <label for="productImage1">Image 1</label>
-                        <input type="file" name="image1" id="productImage1" class="form-control-file">
-                        {% if color_image.image1 %}<small>Current image: <a href="{{ color_image.image1.url }}">{{ color_image.image1.name }}</a></small><br>{% endif %}
-                        {% if request.FILES.image1 %}<small>Submitted image: {{ request.FILES.image1.name }}</small>{% endif %}
-                    </div>
-                    <div class="form-group">
-                        <label for="productImage2">Image 2</label>
-                        <input type="file" name="image2" id="productImage2" class="form-control-file">
-                        {% if color_image.image2 %}<small>Current image: <a href="{{ color_image.image2.url }}">{{ color_image.image2.name }}</a></small><br>{% endif %}
-                        {% if request.FILES.image2 %}<small>Submitted image: {{ request.FILES.image2.name }}</small>{% endif %}
-                    </div>
-                    <div class="form-group">
-                        <label for="productImage3">Image 3</label>
-                        <input type="file" name="image3" id="productImage3" class="form-control-file">
-                        {% if color_image.image3 %}<small>Current image: <a href="{{ color_image.image3.url }}">{{ color_image.image3.name }}</a></small><br>{% endif %}
-                        {% if request.FILES.image3 %}<small>Submitted image: {{ request.FILES.image3.name }}</small>{% endif %}
-                    </div>
-                    <div class="form-group">
-                        <label for="productImage4">Image 4</label>
-                        <input type="file" name="image4" id="productImage4" class="form-control-file">
-                        {% if color_image.image4 %}<small>Current image: <a href="{{ color_image.image4.url }}">{{ color_image.image4.name }}</a></small><br>{% endif %}
-                        {% if request.FILES.image4 %}<small>Submitted image: {{ request.FILES.image4.name }}</small>{% endif %}
-                    </div>
+                <p class="dash-note">Click a photo to change it. JPG, PNG or WEBP, up to 5 MB, at least 300 x 300 pixels.</p>
+                <div class="photo-boxes">
+                    <label class="photo-box"><img alt="" {% if color_image.image1 %}src="{{ color_image.image1.url }}"{% else %}hidden{% endif %}><span><i class="fas fa-image"></i>Photo 1</span><input type="file" accept=".jpg,.jpeg,.png,.webp" name="image1" id="productImage1" aria-label="Photo 1"></label>
+                    <label class="photo-box"><img alt="" {% if color_image.image2 %}src="{{ color_image.image2.url }}"{% else %}hidden{% endif %}><span><i class="fas fa-image"></i>Photo 2</span><input type="file" accept=".jpg,.jpeg,.png,.webp" name="image2" id="productImage2" aria-label="Photo 2"></label>
+                    <label class="photo-box"><img alt="" {% if color_image.image3 %}src="{{ color_image.image3.url }}"{% else %}hidden{% endif %}><span><i class="fas fa-image"></i>Photo 3</span><input type="file" accept=".jpg,.jpeg,.png,.webp" name="image3" id="productImage3" aria-label="Photo 3"></label>
+                    <label class="photo-box"><img alt="" {% if color_image.image4 %}src="{{ color_image.image4.url }}"{% else %}hidden{% endif %}><span><i class="fas fa-image"></i>Photo 4</span><input type="file" accept=".jpg,.jpeg,.png,.webp" name="image4" id="productImage4" aria-label="Photo 4"></label>
                 </div>
+                {% include "product/photo_check.html" %}
                 <button type="submit" class="btn btn-primary">Save Changes</button>
             </form>
             <br>

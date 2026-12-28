@@ -330,6 +330,8 @@ def check_stock(request):
 @login_required(login_url="login")
 @require_POST
 def add_address_checkout(request):
+    from accounts.views import address_problem, already_saved
+
     if request.method == "POST":
         user = User.objects.get(pk=request.user.pk)
         first_name = request.POST.get("first_name")
@@ -358,48 +360,12 @@ def add_address_checkout(request):
             messages.error(request, "Please fill up all the fields.")
             return redirect("checkout")
 
-        # Name validation: only letters and single spaces between words
-        name_pattern = r"^[a-zA-Z]+(?:\s[a-zA-Z]+)*$"
-       
-        if not re.match(name_pattern, first_name):
-            messages.error(
-                request, "First name must contain only letters and single spaces."
-            )
+        problem = address_problem(request.POST)
+        if problem:
+            messages.error(request, problem)
             return redirect("checkout")
-
-        if not re.match(name_pattern, last_name):
-            messages.error(
-                request, "Last name must contain only letters and single spaces."
-            )
-            return redirect("checkout")
-
-        # Mobile number length validation
-        if len(mobile_number) < 10 or len(mobile_number) > 12:
-            messages.error(request, "Mobile number is not valid.")
-            return redirect("checkout")
-
-        location_pattern = r"^[a-zA-Z0-9\s\-\/]+$"  # Allows letters, numbers, spaces, hyphens, and slashes
-        if not re.match(location_pattern, city):
-            messages.error(request, "City name must contain only letters and spaces.")
-            return redirect("checkout")
-
-        if not re.match(location_pattern, state):
-            messages.error(request, "State name must contain only letters and spaces.")
-            return redirect("checkout")
-
-        if not re.match(location_pattern, country):
-            messages.error(
-                request, "Country name must contain only letters and spaces."
-            )
-            return redirect("checkout")
-
-        if not re.match(location_pattern, house_name):
-            messages.error(request, "House name must contain only letters and spaces.")
-            return redirect("checkout")
-
-        # Postal code validation: only digits
-        if not postal_code.isdigit():
-            messages.error(request, "Postal code must contain only digits.")
+        if already_saved(user, request.POST):
+            messages.error(request, "You have already saved this address.")
             return redirect("checkout")
 
         address = Address.objects.create(
@@ -1284,11 +1250,46 @@ def _stripe_sessions():
     return client.v1.checkout.sessions
 
 
+# How the Stripe payment page looks: the shop's name, colours and letters.
+STRIPE_LOOK = {
+    "display_name": "SARAAM",
+    "background_color": "#5c0a3a",
+    "button_color": "#a3164a",
+    "border_style": "rounded",
+    "font_family": "montserrat",
+}
+
+
+def _stripe_order_line(request, tracking_id, cart_items):
+    """The order as shown on the Stripe page: its number, what is in it and photos."""
+    items = ", ".join(
+        f"{item.product.product.name} ({item.product_size}) x {item.quantity}"
+        for item in cart_items
+    )
+    line = {"name": f"SARAAM order {tracking_id}"}
+    if items:
+        line["description"] = items if len(items) <= 300 else items[:297] + "..."
+    # Stripe has to download the photos, so they only work on the hosted (https) shop.
+    if request.is_secure():
+        photos = [
+            request.build_absolute_uri(item.product.image1.url)
+            for item in cart_items
+            if item.product.image1
+        ]
+        if photos:
+            line["images"] = photos[:8]
+    return line
+
+
 def _start_stripe_payment(
     request, customer, address, cart_items, payment_method, subtotal,
-    shipping_fee, total, tracking_id, coupon, discounted_price,
+    shipping_fee, total, tracking_id, coupon, discounted_price, popup=False,
 ):
-    """Create a pending order and return the Stripe page the customer pays on."""
+    """Create a pending order and its Stripe payment.
+
+    The customer pays in a small pop-up on our checkout page. The full Stripe page
+    is only the backup, for a browser that cannot open the pop-up.
+    """
     currency = STRIPE_METHODS[payment_method]
     amount = _stripe_charge_amount(total, currency)
     payment = Payment.objects.create(method_name=payment_method, amount=amount)
@@ -1318,34 +1319,51 @@ def _start_stripe_payment(
             size=cart_item.product_size,
         )
 
-    session = _stripe_sessions().create(
-        params={
-            "mode": "payment",
-            "allowed_payment_method_types": ["card"],
-            "adaptive_pricing": {"enabled": False},
-            "client_reference_id": str(order.pk),
-            "line_items": [
-                {
-                    "quantity": 1,
-                    "price_data": {
-                        "currency": currency,
-                        "unit_amount": int(amount * 100),
-                        "product_data": {"name": f"SARAAM order {tracking_id}"},
-                    },
+    params = {
+        "mode": "payment",
+        "allowed_payment_method_types": ["card"],
+        "adaptive_pricing": {"enabled": False},
+        "client_reference_id": str(order.pk),
+        "customer_email": customer.user.email or None,
+        "line_items": [
+            {
+                "quantity": 1,
+                "price_data": {
+                    "currency": currency,
+                    "unit_amount": int(amount * 100),
+                    "product_data": _stripe_order_line(request, tracking_id, cart_items),
+                },
+            }
+        ],
+        "expires_at": int((timezone.now() + STRIPE_SESSION_LIFETIME).timestamp()),
+    }
+    finished = (
+        request.build_absolute_uri(reverse("stripe_success"))
+        + "?session_id={CHECKOUT_SESSION_ID}"
+    )
+    cancel = reverse("stripe_cancel", args=[order.pk])
+    if popup:
+        params |= {"ui_mode": "elements", "return_url": finished}
+    else:
+        params |= {
+            "submit_type": "pay",
+            "branding_settings": STRIPE_LOOK,
+            "custom_text": {
+                "submit": {
+                    "message": "Thank you for shopping with SARAAM. "
+                    "You can track your order from My Orders."
                 }
-            ],
-            "expires_at": int((timezone.now() + STRIPE_SESSION_LIFETIME).timestamp()),
-            "success_url": request.build_absolute_uri(reverse("stripe_success"))
-            + "?session_id={CHECKOUT_SESSION_ID}",
-            "cancel_url": request.build_absolute_uri(
-                reverse("stripe_cancel", args=[order.pk])
-            ),
-        },
+            },
+            "success_url": finished,
+            "cancel_url": request.build_absolute_uri(cancel),
+        }
+    session = _stripe_sessions().create(
+        params=params,
         options={"idempotency_key": f"saram-order-{order.pk}-{tracking_id}"},
     )
     order.payment_transaction_id = session.id
     order.save(update_fields=["payment_transaction_id"])
-    return session.url
+    return session, cancel
 
 
 def _lock_stripe_order(session_id):
@@ -1615,14 +1633,24 @@ def place_order(request):
     if payment_method in STRIPE_METHODS:
         try:
             with transaction.atomic():  # undo the pending order if Stripe fails
-                payment_url = _start_stripe_payment(
+                session, cancel_url = _start_stripe_payment(
                     request, customer, address, cart, payment_method, subtotal,
                     shipping_fee, total, tracking_id, coupon, discounted_price,
+                    popup=is_ajax,
                 )
         except (stripe.StripeError, ValueError):
             logger.exception("Stripe payment could not be started")
             return fail("Card payment could not be started. Please try again.", 502)
-        return redirect(payment_url)
+        if is_ajax:
+            return JsonResponse(
+                {
+                    "status": "pay",
+                    "client_secret": session.client_secret,
+                    "publishable_key": settings.STRIPE_PUBLISHABLE_KEY,
+                    "cancel_url": cancel_url,
+                }
+            )
+        return redirect(session.url)
 
     if payment_method == "wallet":
         wallet = Wallet.objects.get(user=customer.user)

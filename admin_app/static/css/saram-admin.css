@@ -189,3 +189,28 @@ a.dash-tile:hover, .dash-line:hover { border-color: var(--purple); color: var(--
 @media (prefers-reduced-motion: reduce) { .pop-box, .side-menu[open] > a { animation: none; } }
 
 .photo-boxes.one { grid-template-columns: minmax(0, 220px); }
+
+/* ---- Elegant gradients, same as the shop ---- */
+body { --grad: linear-gradient(115deg, #4a0a35, #8c1f48 55%, #c24d78); background: linear-gradient(135deg, #fbe6ee, #f7f0f8 50%, #f3e6f6); }
+body::before { background: radial-gradient(circle at 8% 6%, #f6c9d7 0, transparent 36%), radial-gradient(circle at 95% 25%, #ead3f0 0, transparent 38%), radial-gradient(circle at 40% 100%, #f8d5df 0, transparent 40%); }
+.app-header { border-top: 4px solid #8c1f48; }
+.body-wrapper .btn-primary, .body-wrapper-login .btn-primary { border: 0; border-radius: 12px; background: var(--grad); background-size: 170% 100%; box-shadow: 0 8px 20px rgba(140, 31, 72, .25); transition: background-position .35s; }
+.body-wrapper .btn-primary:hover, .body-wrapper .btn-primary:focus, .body-wrapper-login .btn-primary:hover, .body-wrapper-login .btn-primary:focus { background: var(--grad); background-size: 170% 100%; background-position: 60% 0; color: #fff; }
+.body-wrapper .btn-outline-primary { border: 1.5px solid #c24d78; color: #8c1f48; } .body-wrapper .btn-outline-primary:hover { border-color: #8c1f48; background: #8c1f48; }
+.left-sidebar .sidebar-link.active, .left-sidebar .sidebar-item.selected > .sidebar-link, .glass-tabs a.active, .side-menu > a.now, .product-steps a.now, .period > a.now, .period .pop > summary.now, .pop-box a.now, .quick-add > summary { background: var(--grad) !important; }
+.body-wrapper .dash-tile.main { background: var(--grad) !important; }
+.body-wrapper .card, .glass-card, .body-wrapper .table, .product-form form { border-color: rgba(140, 31, 72, .14); box-shadow: 0 10px 30px rgba(74, 10, 53, .09); }
+.body-wrapper .table thead th { background: linear-gradient(100deg, #fbe6ee, #f3e6f6); color: #5b0a46; }
+
+/* ---- Modern highlighted cards and tables ---- */
+.body-wrapper .card, .glass-card { border-radius: 20px; }
+.body-wrapper .dash-tile { position: relative; overflow: hidden; transition: transform .2s, box-shadow .2s; } .body-wrapper .dash-tile:not(.main)::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--grad); }
+.body-wrapper .dash-tile:hover, .glass-card:hover { transform: translateY(-3px); box-shadow: 0 18px 38px rgba(140, 31, 72, .2) !important; }
+.tile-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 10px; border-radius: 12px; background: var(--grad); color: #fff; font-size: 16px; } .main .tile-icon { background: rgba(255, 255, 255, .2); }
+.dash-bar b { background: linear-gradient(90deg, #8c1f48, #c24d78); }
+.body-wrapper .table td { vertical-align: middle; } .body-wrapper .table tbody tr { transition: background .15s; } .body-wrapper .table tbody tr:hover { background: #fdeaf0; }
+.body-wrapper .table td img { border-radius: 10px; box-shadow: 0 4px 12px rgba(74, 10, 53, .2); }
+.body-wrapper .btn-outline-danger { border: 1.5px solid #c22b50; color: #b01f44; background: #fff; } .body-wrapper .btn-outline-danger:hover { background: #b01f44; color: #fff; }
+.body-wrapper .btn-outline-info, .body-wrapper .btn-outline-secondary, .body-wrapper .btn-outline-success { border: 1.5px solid #5b5fa8; color: #42468f; background: #fff; } .body-wrapper .btn-outline-info:hover, .body-wrapper .btn-outline-secondary:hover, .body-wrapper .btn-outline-success:hover { background: #42468f; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .body-wrapper .dash-tile, .glass-card { transition: none; transform: none !important; } }
+.body-wrapper .mb-3.mt-3 h3, .body-wrapper .d-flex > h3 { margin: 0; }

@@ -53,6 +53,15 @@ class Customer(models.Model):
     referral_count = models.IntegerField(default=0)
     referred_person = models.CharField(max_length=20, blank=True, null=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["phone_number"],
+                condition=~models.Q(phone_number=""),
+                name="customer_phone_uniq",
+            ),
+        ]
+
     def __str__(self):
         return self.user.username
 

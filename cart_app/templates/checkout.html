@@ -50,11 +50,11 @@
               {% if stripe_enabled %}
               <label class="choice-card">
                 <input required type="radio" name="payment_method" value="Stripe INR" {% if total > 3000 %}checked{% endif %}>
-                <span class="choice-body"><strong>Card in rupees: ₹{{ total }}</strong><span>Secure payment by Stripe</span></span><i class="fa fa-credit-card"></i>
+                <span class="choice-body"><strong>Card in rupees: ₹{{ total }}</strong><span><i class="fa fa-lock"></i> Secure payment by Stripe</span></span><span class="card-logos"><img src="{% static 'img/payment/payment-2.png' %}" alt="Visa"><img src="{% static 'img/payment/payment-1.png' %}" alt="Mastercard"></span>
               </label>
               <label class="choice-card">
                 <input required type="radio" name="payment_method" value="Stripe USD">
-                <span class="choice-body"><strong>Card in US dollars: ${{ total_usd }}</strong><span>Secure payment by Stripe</span></span><i class="fa fa-credit-card"></i>
+                <span class="choice-body"><strong>Card in US dollars: ${{ total_usd }}</strong><span><i class="fa fa-lock"></i> Secure payment by Stripe</span></span><span class="card-logos"><img src="{% static 'img/payment/payment-2.png' %}" alt="Visa"><img src="{% static 'img/payment/payment-1.png' %}" alt="Mastercard"></span>
               </label>
               {% endif %}
               <label class="choice-card">
@@ -109,4 +109,5 @@
 </section>
 {% endif %}
 {% include "includes/address_modal.html" %}
+{% if addresses and stripe_enabled %}{% include "includes/pay_modal.html" %}{% endif %}
 {% endblock content %}

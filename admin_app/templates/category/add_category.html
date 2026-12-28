@@ -13,16 +13,12 @@
       {% csrf_token %}
       <div class="mb-3"><label for="id_name">Category name</label><input type="text" required maxlength="100" autocomplete="off" class="form-control" name="name" id="id_name" placeholder="Such as Handbags" value="{% if sent %}{{ name }}{% else %}{{ category.name }}{% endif %}"></div>
       <div class="mb-3"><label for="id_description">Description</label><textarea required minlength="10" rows="4" class="form-control" name="description" id="id_description" placeholder="One or two sentences about these products">{% if sent %}{{ description }}{% else %}{{ category.description }}{% endif %}</textarea></div>
-      <div class="photo-boxes one"><label class="photo-box"><img alt="" {% if category.cat_image %}src="{{ category.cat_image.url }}"{% else %}hidden{% endif %}><span><i class="fas fa-image"></i>{% if category %}Change photo{% else %}Category photo{% endif %}</span><input {% if not category %}required{% endif %} type="file" accept="image/*" name="image" aria-label="Category photo"></label></div>
+      <div class="photo-boxes one"><label class="photo-box"><img alt="" {% if category.cat_image %}src="{{ category.cat_image.url }}"{% else %}hidden{% endif %}><span><i class="fas fa-image"></i>{% if category %}Change photo{% else %}Category photo{% endif %}</span><input {% if not category %}required{% endif %} type="file" accept=".jpg,.jpeg,.png,.webp" name="image" aria-label="Category photo"></label></div>
+      <p class="dash-note">JPG, PNG or WEBP, up to 5 MB, at least 300 x 300 pixels.</p>
+      {% include "product/photo_check.html" %}
       <button type="submit" class="btn btn-primary">{% if category %}Save changes{% else %}Add category{% endif %}</button>
       <a href="{% url 'category' %}" class="btn btn-outline-primary">Go back</a>
     </form>
   </div>
-  <script>
-    document.querySelector('.photo-box input').addEventListener('change', function () {
-      var picture = this.parentNode.querySelector('img');
-      if (this.files.length) { picture.src = URL.createObjectURL(this.files[0]); picture.hidden = false; }
-    });
-  </script>
 </div>
 {% endblock content %}

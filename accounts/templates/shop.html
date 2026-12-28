@@ -11,94 +11,7 @@
                     <a href="{% url 'index' %}">Home</a>
                     <a href="{% url 'shop_page' %}">Shop</a>
                 </div>
-                <div class="search-form-container">
-                    <form method="get" action="{% url 'shop_page' %}" id="search-form">
-                        <div class="input-container">
-                            <input type="text" id="search-input" name="search" value="{{ search_query }}" placeholder="Search products..." autocomplete="off">
-                            <button type="submit" class="search-button" aria-label="Search">
-                                <i class="fa fa-search"></i> <!-- Font Awesome Search Icon -->
-                            </button>
-                        </div>
-                        <div id="autocomplete-results" style="display:none"></div>
-                    </form>
-                </div>
-                
-                <script>
-                document.addEventListener('DOMContentLoaded', function() {
-                    const searchInput = document.getElementById('search-input');
-                    const resultsContainer = document.getElementById('autocomplete-results');
-                    
-                    searchInput.addEventListener('input', function() {
-                        const query = searchInput.value;
-                        if (query.length > 0) {
-                            fetch(`/autocomplete/?query=${query}`)
-                                .then(response => response.json())
-                                .then(data => {
-                                    let html = '<ul>';
-                                    
-                                    if (data.products.length) {
-                                        html += '<li><strong>Products:</strong><ul>';
-                                        data.products.forEach(product => {
-                                            html += `<li><a href="#" class="autocomplete-item" data-id="${product.id}" data-type="product">${product.name}</a></li>`;
-                                        });
-                                        html += '</ul></li>';
-                                    }
-                                    
-                                    if (data.brands.length) {
-                                        html += '<li><strong>Brands:</strong><ul>';
-                                        data.brands.forEach(brand => {
-                                            html += `<li><a href="#" class="autocomplete-item" data-id="${brand.id}" data-type="brand">${brand.name}</a></li>`;
-                                        });
-                                        html += '</ul></li>';
-                                    }
-                                    
-                                    if (data.categories.length) {
-                                        html += '<li><strong>Categories:</strong><ul>';
-                                        data.categories.forEach(category => {
-                                            html += `<li><a href="#" class="autocomplete-item" data-id="${category.id}" data-type="category">${category.name}</a></li>`;
-                                        });
-                                        html += '</ul></li>';
-                                    }
-                                    
-                                    html += '</ul>';
-                                    resultsContainer.innerHTML = html;
-                                    resultsContainer.style.display = 'block';
-                                })
-                                .catch(error => {
-                                    console.error('Error fetching autocomplete suggestions:', error);
-                                });
-                        } else {
-                            resultsContainer.style.display = 'none';
-                        }
-                    });
-                    
-                    // Handle suggestion clicks
-                    resultsContainer.addEventListener('click', function(event) {
-                        if (event.target.classList.contains('autocomplete-item')) {
-                            const selectedItem = event.target;
-                            searchInput.value = selectedItem.textContent;
-                            document.getElementById('search-form').submit();
-                        }
-                    });
-                
-                    // Hide results when clicking outside
-                    document.addEventListener('click', function(event) {
-                        if (!searchInput.contains(event.target) && !resultsContainer.contains(event.target)) {
-                            resultsContainer.style.display = 'none';
-                        }
-                    });
-                });
-                </script>
-                
-                
-                
-               
-                    
-                  
-
-                   
-                    <!-- Your product listing code -->
-                    
+                {% include "includes/search_bar.html" %}
                 </div>
             </div>
         </div>
@@ -123,49 +36,7 @@
                     {% if products_color %}
                         {% for color in products_color %}
                             <div class="col-lg-3 col-md-4 col-6">
-                                <div class="product__item">
-                                    <div class="product__item__pic set-bg">
-                                        <a href="{% url 'product_detail' color.id %}">
-                                            <img src="{{ color.image1.url }}" alt="">
-                                        </a>
-                                        {% if color.is_listed and color.product.category.is_listed %}
-                                            <div class="label new" style="background-color: rgb(164, 9, 71);">New</div>
-                                        {% else %}
-                                            <div class="label new" style="background-color: rgb(255, 0, 0);">Out Of Stock</div>
-                                        {% endif %}
-                                        <ul class="product__hover">
-                                            <li>
-                                                <a href="{{ color.image1.url }}" class="image-popup">
-                                                    <span class="arrow_expand"></span>
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <form action="{% url 'wishlist_add' color.id %}" method="post">
-                                                    {% csrf_token %}
-                                                    <button class="hover-heart" type="submit" aria-label="Add to wish list">
-                                                        <span class="icon_heart_alt"></span>
-                                                    </button>
-                                                </form>
-                                            </li>
-                                        </ul>
-                                    </div>
-
-                                    <div class="product__item__text">
-                                        {% if color.product.brand %}<p class="card-brand">{{ color.product.brand.name }}</p>{% endif %}
-                                        <h6><a href="{% url 'product_detail' color.id %}">{{ color.product.name }}</a></h6>
-                                        <button type="button" class="btn quick-view-btn" data-quick-view
-                                            data-name="{{ color.product.name }}" data-color="{{ color.color }}" data-image="{{ color.image1.url }}"
-                                            data-price="{{ color.product.offer_price }}" data-old="{% if color.product.offer_price < color.product.price %}{{ color.product.price }}{% endif %}"
-                                            data-text="{{ color.product.description|truncatechars:180 }}" data-url="{% url 'product_detail' color.id %}" {% if color.is_listed and color.product.category.is_listed %}data-cart="{% url 'add_to_cart' color.id %}"{% endif %}
-                                            data-sizes="{% for size in color.size.all|dictsort:"id" %}{% if size.quantity and not size.is_deleted %}{{ size.size }}|{% endif %}{% endfor %}">Quick view</button>
-                                        {% if color.product.offer_price < color.product.price %}
-                                        <p class="card-price">₹{{ color.product.offer_price }} <del>₹{{ color.product.price }}</del></p>
-                                        <span class="card-off">{% if color.product.category.categoryoffer.discount_percentage > color.product.percentage %}{{ color.product.category.categoryoffer.discount_percentage }}{% else %}{{ color.product.percentage }}{% endif %}% OFF</span>
-                                        {% else %}
-                                        <p class="card-price">₹{{ color.product.price }}</p>
-                                        {% endif %}
-                                    </div>
-                                </div>
+                                {% include "includes/product_card.html" %}
                             </div>
                         {% endfor %}
                     {% else %}
@@ -197,30 +68,5 @@
             <!-- Product List Begin -->
 
 
-<!-- Quick view pop-up -->
-<div class="modal fade" id="quickView" tabindex="-1" role="dialog" aria-labelledby="quickViewTitle" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="quickViewTitle"></h5>
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-      </div>
-      <div class="modal-body">
-        <div class="row">
-          <div class="col-sm-5"><img src="data:," alt=""></div>
-          <div class="col-sm-7 pt-3">
-            <p><span class="quick-price"></span><span class="quick-old"></span></p>
-            <p>Colour: <strong class="quick-color"></strong></p>
-            <p class="quick-text"></p>
-            <form method="post" class="quick-form" data-add-cart>{% csrf_token %}<input type="hidden" name="quantity" value="1">
-              <p class="mb-2">Size</p><div class="pd-sizes"></div>
-              <button type="submit" class="btn btn-saram">Add to cart</button>
-            </form>
-            <a href="#" class="btn btn-saram-outline quick-link">Full details</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+{% include "includes/quick_view.html" %}
 {% endblock %}

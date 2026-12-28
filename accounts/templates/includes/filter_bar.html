@@ -16,8 +16,8 @@
     <option value="">Colour</option>
     {% for color in filters.colors %}<option value="{{ color }}" {% if color in selected_color %}selected{% endif %}>{{ color }}</option>{% endfor %}
   </select>
-  <select name="ordering"{% if ordering and ordering != "name" %} class="chosen"{% endif %} aria-label="Sort by">
-    <option value="">Sort</option>
+  <select name="ordering"{% if ordering and ordering != "name" and ordering != "best" %} class="chosen"{% endif %} aria-label="Sort by">
+    <option value="">{% if search_query %}Best match{% else %}Sort{% endif %}</option>
     <option value="-name" {% if ordering == "-name" %}selected{% endif %}>Name: Z to A</option>
     <option value="price" {% if ordering == "price" %}selected{% endif %}>Price: low to high</option>
     <option value="-price" {% if ordering == "-price" %}selected{% endif %}>Price: high to low</option>
