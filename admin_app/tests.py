@@ -1163,3 +1163,78 @@ class AdminCSRFTests(TestCase):
         middleware = CsrfViewMiddleware(lambda req: HttpResponse(status=302))
         with self.assertRaises(RejectRequest):
             middleware._check_token(request)
+
+
+class CancelAndCashLimitTests(TestCase):
+    """Real rows, so the money and the stock can be counted."""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        from accounts.models import Address, Customer
+        from admin_app.models import Category, Product, ProductColorImage, ProductSize
+
+        self.owner = User.objects.create_superuser("cancel-owner", "owner@example.com", "x")
+        self.user = User.objects.create_user("cancel-buyer", "buyer@example.com", "x", is_staff=True)
+        self.customer, _ = Customer.objects.get_or_create(user=self.user)
+        category = Category.objects.create(name="Cancel test")
+        product = Product.objects.create(name="Shirt", description="d", price=1000, sku="CANCEL-1", category=category)
+        self.color = ProductColorImage.objects.create(
+            product=product, color="Blue", image1="a.jpg", image2="a.jpg", image3="a.jpg", image4="a.jpg"
+        )
+        self.size = ProductSize.objects.create(productcolor=self.color, size="M", quantity=10)
+        self.address = Address.objects.create(
+            user=self.user, first_name="A", last_name="B", house_name="H", city="C", state="S",
+            street_name="S", postal_code="1", country="India", phone_number="1",
+        )
+
+    def make_item(self, status="Order Placed", method="Stripe INR", paid=True):
+        from cart_app.models import Order, OrderItem
+
+        order = Order.objects.create(
+            customer=self.customer, payment_method=method, paid=paid, total=1899, discounted_price=200
+        )
+        return OrderItem.objects.create(order=order, status=status, product=self.color, each_price=1000, size="M", qty=2)
+
+    def cancel(self, item):
+        self.client.force_login(self.owner, backend="django.contrib.auth.backends.ModelBackend")
+        self.client.post(reverse("cancel_order", args=[item.pk]))
+        item.refresh_from_db()
+        self.size.refresh_from_db()
+        return self.balance(), self.size.quantity, item.status
+
+    def balance(self):
+        from cart_app.models import Wallet
+
+        return Wallet.objects.get(user=self.user).balance
+
+    def test_a_paid_item_is_refunded_only_once(self):
+        item = self.make_item()
+        self.assertEqual(self.cancel(item), (1800, 12, "Cancelled"))
+        self.assertEqual(self.cancel(item), (1800, 12, "Cancelled"))
+
+    def test_shipped_delivered_and_returned_items_are_not_cancelled(self):
+        for status in ("Shipped", "Out for Delivery", "Delivered", "Returned"):
+            for method in ("Stripe INR", "COD"):
+                with self.subTest(status=status, method=method):
+                    self.assertEqual(self.cancel(self.make_item(status, method, method != "COD")), (0, 10, status))
+
+    def test_cash_and_unpaid_items_give_no_money(self):
+        self.assertEqual(self.cancel(self.make_item(method="COD", paid=False)), (0, 12, "Cancelled"))
+        self.assertEqual(self.cancel(self.make_item("Pending", paid=False)), (0, 12, "Pending"))
+
+    def test_paid_but_sold_out_gives_money_and_no_stock(self):
+        self.assertEqual(self.cancel(self.make_item("Pending")), (1800, 10, "Cancelled"))
+
+    def test_cash_on_delivery_stops_at_the_limit(self):
+        from cart_app.models import CartItem, Order, User_Cart
+
+        cart, _ = User_Cart.objects.get_or_create(customer=self.customer)
+        line = CartItem.objects.create(user_cart=cart, product=self.color, product_size="M", quantity=3)
+        self.client.force_login(self.user, backend="django.contrib.auth.backends.ModelBackend")
+        data = {"select_address": self.address.pk, "payment_method": "COD"}
+        self.client.post(reverse("place_order"), data)  # 3000 + 99 delivery
+        self.assertEqual((Order.objects.count(), CartItem.objects.count()), (0, 1))
+        line.quantity = 2
+        line.save()
+        self.client.post(reverse("place_order"), data)
+        self.assertEqual((Order.objects.get().total, CartItem.objects.count()), (2099, 0))

@@ -1215,82 +1215,57 @@ def add_category_offer(request):
 @transaction.atomic
 @require_POST
 def cancel_order(request, order_id):
-    if request.user.is_authenticated and request.user.is_superuser:
-        try:
-            # Fetch the OrderItem object
-            cancel = OrderItem.objects.get(id=order_id)
-            main_order_id = cancel.order.id
-
-            # Debug statements
-            print(f"Order Item Status: {cancel.status}")
-            print(f"Order Payment Method: {cancel.order.payment_method}")
-
-            # Check if the order is already shipped
-            if cancel.status == "Shipped":
-                messages.error(request, "Cannot cancel an order that has already been shipped.")
-                return redirect("admin_order", main_order_id)
-
-            # Handle non-COD paid orders
-            if cancel.order.payment_method != "COD" and cancel.order.paid:
-                total_discount = cancel.order.discounted_price
-                total_quantity = OrderItem.objects.filter(order=cancel.order).aggregate(
-                    total_quantity=Sum("qty")
-                )["total_quantity"]
-                discount_per_item = float(total_discount) / float(total_quantity)
-                # The price the customer paid, not today's price
-                cancelled_amount = round((cancel.each_price - discount_per_item) * cancel.qty)
-
-                user = cancel.order.customer.user
-                wallet, created = Wallet.objects.get_or_create(user=user)
-                wallet.balance += cancelled_amount
-                wallet.save()
-
-                tranc_id = "CANCEL_" + get_random_string(3, "ABCDEFGHIJKLMOZ0123456789")
-                while Wallet_transaction.objects.filter(transaction_id=tranc_id).exists():
-                    tranc_id += get_random_string(3, "ABCDEFGHIJKLMOZ0123456789")
-
-                Wallet_transaction.objects.create(
-                    wallet=wallet,
-                    order_item=cancel,
-                    money_deposit=abs(cancelled_amount),
-                    transaction_id=tranc_id,
-                )
-                if not cancel.cancel:
-                    cancel.request_cancel = True
-                    cancel.status = "Cancelled"
-                    cancel.save()
-                    messages.success(request, f"Amount of ₹{cancelled_amount} added to {user.username}'s Wallet.")
-                    product_size = ProductSize.objects.get(productcolor=cancel.product, size=cancel.size)
-                    product_size.quantity += cancel.qty
-                    product_size.save()
-
-            # Handle COD orders
-            elif cancel.order.payment_method == "COD":
-                if cancel.status in ["Order Placed", "Processing"]:
-                    if not cancel.cancel:
-                        cancel.request_cancel = True
-                        cancel.status = "Cancelled"
-                        cancel.save()
-                        product_size = ProductSize.objects.get(productcolor=cancel.product, size=cancel.size)
-                        product_size.quantity += cancel.qty
-                        product_size.save()
-                        messages.success(request, "COD order has been successfully cancelled.")
-                else:
-                    messages.error(request, "Cannot cancel COD order after it has been shipped.")
-                return redirect("admin_order", main_order_id)
-
-            # Handle unpaid orders or invalid states
-            else:
-                messages.info(request, "Order item does not exist or has already been cancelled.")
-
-            return redirect("admin_order", main_order_id)
-
-        except OrderItem.DoesNotExist:
-            messages.info(request, "Order item does not exist.")
-            return redirect("order")
-
-    else:
+    """Cancel one item before it is shipped. A paid item is refunded to the wallet, once."""
+    if not (request.user.is_authenticated and request.user.is_superuser):
         return redirect("admin_login")
+
+    # Locked, so pressing the button twice cannot refund twice
+    item = OrderItem.objects.select_for_update().filter(id=order_id).first()
+    if not item:
+        messages.info(request, "Order item does not exist.")
+        return redirect("order")
+    order = item.order
+
+    if item.status == "Cancelled":
+        messages.info(request, "This item has already been cancelled.")
+        return redirect("admin_order", order.id)
+    # A paid order waits as Pending when the last piece was sold during the payment
+    paid = order.payment_method != "COD" and order.paid
+    if item.status not in ("Order Placed", "Processing") and not (paid and item.status == "Pending"):
+        messages.error(request, "Only an item that has not been shipped can be cancelled.")
+        return redirect("admin_order", order.id)
+    if not paid and order.payment_method != "COD":
+        messages.info(request, "This order has not been paid, so there is nothing to cancel.")
+        return redirect("admin_order", order.id)
+
+    took_stock = item.status != "Pending"
+    item.request_cancel = True
+    item.status = "Cancelled"
+    item.save()
+    if took_stock:
+        ProductSize.objects.filter(productcolor=item.product, size=item.size).update(quantity=F("quantity") + item.qty)
+
+    if not paid:
+        messages.success(request, "COD order has been successfully cancelled.")
+        return redirect("admin_order", order.id)
+
+    total_quantity = OrderItem.objects.filter(order=order).aggregate(total_quantity=Sum("qty"))["total_quantity"]
+    discount_per_item = float(order.discounted_price or 0) / float(total_quantity)
+    # The price the customer paid, not today's price
+    amount = round((item.each_price - discount_per_item) * item.qty)
+    user = order.customer.user
+    wallet, _ = Wallet.objects.get_or_create(user=user)
+    Wallet.objects.filter(pk=wallet.pk).update(balance=F("balance") + amount)
+
+    transaction_id = "CANCEL_" + get_random_string(3, "ABCDEFGHIJKLMOZ0123456789")
+    while Wallet_transaction.objects.filter(transaction_id=transaction_id).exists():
+        transaction_id += get_random_string(3, "ABCDEFGHIJKLMOZ0123456789")
+    Wallet_transaction.objects.create(
+        wallet=wallet, order_item=item, money_deposit=abs(amount), transaction_id=transaction_id
+    )
+    messages.success(request, f"Amount of ₹{amount} added to {user.username}'s Wallet.")
+    return redirect("admin_order", order.id)
+
 
 @never_cache
 def returns(request):

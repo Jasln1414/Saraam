@@ -1511,6 +1511,9 @@ def stripe_webhook(request):
     return HttpResponse(status=200)
 
 
+COD_LIMIT = 3000  # rupees, also shown in checkout.html
+
+
 @login_required(login_url="login")
 @require_POST
 @transaction.atomic
@@ -1592,6 +1595,8 @@ def place_order(request):
     total = subtotal + shipping_fee - discounted_price
     if total <= 0:
         return fail("The order total must be greater than zero.")
+    if payment_method == "COD" and total > COD_LIMIT:
+        return fail(f"Cash on delivery is only available up to ₹{COD_LIMIT}. Please choose another payment.")
 
     tracking_id = generate_tracking_id()
     shipping_address_data = {
