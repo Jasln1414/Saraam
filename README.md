@@ -14,9 +14,9 @@ SARAAM is an online fashion shop built with Django and PostgreSQL. Customers can
 
 ## Demo video
 
-[![Watch the SARAAM demo video](docs/saram-demo.gif)](https://cdn.jsdelivr.net/gh/Jasln1414/Saraam@main/docs/saram-demo.mp4)
+[![Watch the SARAAM demo video](docs/saram-demo.gif)](https://cdn.jsdelivr.net/gh/Jasln1414/Saraam@b6688cbe3cd4036a9f9be987c977a19396451589/docs/saram-demo.mp4)
 
-**[▶ Watch the demo video](https://cdn.jsdelivr.net/gh/Jasln1414/Saraam@main/docs/saram-demo.mp4)** (3 minutes 9 seconds, Full HD, plays in the browser). It shows the home page search, product cards, wish list, quick view, cart, a coupon, a test card payment, order tracking, and the shop owner's dashboard, new product, returns, order status and sales report. The names, orders and sales in it are made up.
+**[▶ Watch the demo video](https://cdn.jsdelivr.net/gh/Jasln1414/Saraam@b6688cbe3cd4036a9f9be987c977a19396451589/docs/saram-demo.mp4)** (3 minutes 9 seconds, Full HD, plays in the browser). It shows the home page search, product cards, wish list, quick view, cart, a coupon, a test card payment, order tracking, and the shop owner's dashboard, new product, returns, order status and sales report. The names, orders and sales in it are made up.
 
 Project address: https://github.com/Jasln1414/Saraam
 
